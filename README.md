@@ -1,8 +1,6 @@
 # Foyer
 
-A voice concierge prototype for private event enquiries. Try a fictional London venue, get a price based on party size and availability, then review the proposed reply as a member of staff.
-
-![Foyer home page with a Talk to Margot button over a garden view of Linden House](docs/home.jpg)
+A voice concierge for private event enquiries that can be set up for a new customer from one config file. Guests talk to an AI concierge, get a room and an estimated price during the call, and staff approve the reply. Two fictional venues are included.
 
 | Talk it through | Get alternatives | Keep a person in charge |
 |---|---|---|
@@ -10,6 +8,29 @@ A voice concierge prototype for private event enquiries. Try a fictional London 
 | Margot checks rooms and prices during the call. | When nothing fits, Foyer suggests nearby dates and prices. | Staff edit, approve or decline every draft. |
 
 <sub>Fictional venue and data. The call screenshot uses a scripted conversation.</sub>
+
+## Set up a new customer
+
+The same code runs two very different venues. Everything that differs is in their config files.
+
+| | Linden House, London | Juniper Yard, Brooklyn |
+|---|---|---|
+| | ![Linden House home page](docs/home.jpg) | ![Juniper Yard home page with a rooftop skyline](docs/juniper-home.jpg) |
+| Concierge | Margot, polished and unhurried | Iris, upbeat and quick |
+| Pricing | £55 a guest or room minimum | $95 a guest or room minimum, plus 20% service |
+| Rules | Closed Sundays | Closed Mondays and holidays, 3 days' notice |
+| Dates | 16 January 2027 | January 16, 2027 |
+
+To add another:
+
+1. Copy `venues/juniper-yard.json` to `venues/your-venue.json` and put a background image in the same folder.
+2. Edit the rooms, prices, opening rules, currency, colours and concierge. A misspelled or invalid setting stops the app with a message naming it.
+3. Run `bash start.sh your-venue`.
+4. For voice, export your ElevenLabs settings and run `bash start.sh setup your-venue`. It creates a separate agent with the venue's greeting, manner, rooms and rules, using the voice and model of your existing agent. Set `voice_id` under `concierge` for a different voice.
+
+Run step 4 again after changing the config. Each venue has its own agent and its own enquiry database. Agent IDs for added venues are kept in `agents.local.json`, which git ignores.
+
+**Where config stops:** pricing is a per-guest rate, a room minimum and a service charge. A customer with seasonal rates or packages needs a code change in `venue.py`. The calendar is simulated for every venue. English only.
 
 ## Run locally
 
@@ -34,7 +55,7 @@ Open http://127.0.0.1:8000 in your browser. Explore the API at /docs.
 
 ## Scope
 
-This is a single-user local sandbox. Keep it on localhost and use fictional data. The review screen has no authentication. The browser may send audio to its speech service. Foyer stores structured briefs and drafts in local SQLite (foyer.db), with no recording or transcript storage. Guided mode uses browser dictation or typing. Live mode sends audio to ElevenLabs and is subject to the agent’s recording and retention settings. Pricing, availability and email drafts are deterministic. No real reservation or email is created.
+This is a single-user local sandbox. Keep it on localhost and use fictional data. The review screen has no authentication. The browser may send audio to its speech service. Foyer stores structured briefs and drafts in a local SQLite file per venue, with no recording or transcript storage. Guided mode uses browser dictation or typing. Live mode sends audio to ElevenLabs and is subject to the agent’s recording and retention settings. Pricing, availability and email drafts are deterministic. No real reservation or email is created.
 
 ## Roadmap
 
@@ -46,9 +67,9 @@ This is a single-user local sandbox. Keep it on localhost and use fictional data
 
 ## Optional ElevenLabs conversation
 
-Use Node 22 or later and run `npm ci && npm run build`. The base app also works without Node or credentials. Run `node flow.cjs` with port 8172 free for a guided DOM test against the local API.
+Use Node 22 or later and run `npm ci && npm run build`. The base app also works without Node or credentials. Run `node flow.cjs` and `node venue.cjs` with ports 8172 and 8173 free for DOM tests of each venue against the local API.
 
-Create a private ElevenLabs agent. Add a **client tool** called `check_event` with “wait for response” enabled. `bash start.sh repair` can do this for you. Use these parameters, all required except budget:
+Create a private ElevenLabs agent. Add a **client tool** called `check_event` with “wait for response” enabled. `bash start.sh setup` can do this for you. Use these parameters, all required except budget:
 
 | Name | Type | Description |
 |---|---|---|
@@ -67,20 +88,19 @@ Set ELEVENLABS_API_KEY and ELEVENLABS_AGENT_ID in the local server environment u
 
 Verify with a future Friday, birthday dinner, 25 guests and £2000. Correct the guest count to 30. Expect £1500 then £1650. End the call, check the fields, send for review and inspect the draft. Live provider audio and tool invocation still need a real account test.
 
-## Repair Margot's setup
+## Fix a concierge that cannot check rooms
 
-If Margot says she cannot reach the availability system, her ElevenLabs agent is usually missing the `check_event` client tool, or the tool is not set to wait for a response (that setting is off by default). In the Terminal session with your ElevenLabs settings, run:
+If the concierge says it cannot reach the availability system, its ElevenLabs agent is usually missing the `check_event` client tool, or the tool is not set to wait for a response (that setting is off by default). In the Terminal session with your ElevenLabs settings, run:
 
 ```sh
-bash start.sh repair --check
-bash start.sh repair
+bash start.sh setup linden-house --check
+bash start.sh setup linden-house
 ```
 
-The first command only reports what is wrong. The second lists its changes and asks before it creates or repairs the tool, attaches it and adds calling rules to the end of the agent's prompt. Your existing prompt and voice stay as they are. A backup is saved to `agent-backup-*.json`, which git ignores. The API key needs write access to ElevenLabs Agents.
+The first command only reports what is wrong. The second lists its changes and asks before it applies them. It adds or refreshes Foyer's section at the end of the agent's prompt and leaves the rest of the prompt, the greeting and the voice as they are. A backup is saved to `agent-backup-*.json`, which git ignores. The API key needs read and write access to ElevenLabs Agents.
 
 ## How a call finds a room
 
-"Checked by Margot" means her tool ran. "Checked from your conversation" means the browser understood the four details itself and asked the same local /quote endpoint. It understands number words, dates without a year (the next one coming up), common holidays, "tomorrow", "on Friday" and "as little as possible". It also uses Margot's own words, but only when she reads the full enquiry back. If Margot stalls while a result is ready, Foyer sends her the result so she can say it.
+"Checked by Margot" (or Iris) means the agent's own tool ran. "Checked from your conversation" means the browser understood the four details itself and asked the same local /quote endpoint. It understands number words, dates without a year (the next one coming up), common holidays, "tomorrow", "on Friday" and "as little as possible". It also uses the concierge's own words, but only when the full enquiry is read back. If the concierge stalls while a result is ready, Foyer sends the result over to be said aloud.
 
 This covers common phrases, not everything. Check all details before submission. With no budget, Foyer quotes the lowest price, and a budget is still needed before sending for review. When nothing fits, the reply offers up to three close alternatives. No external calendars are queried.
-

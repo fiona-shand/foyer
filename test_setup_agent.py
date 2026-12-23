@@ -2,6 +2,10 @@ import copy
 import unittest
 
 import setup_agent
+import venue
+
+LINDEN = venue.load("linden-house")
+JUNIPER = venue.load("juniper-yard")
 
 
 class FakeElevenLabs:
@@ -19,6 +23,9 @@ class FakeElevenLabs:
         _, kind, *rest = path.split("/")
         if method == "GET":
             return copy.deepcopy(self.agent if kind == "agents" else self.tools[rest[0]])
+        if rest == ["create"]:
+            self.created = body
+            return {"agent_id": "fresh"}
         if kind == "tools":
             tool_id = rest[0] if rest else "new"
             self.tools[tool_id] = {"id": tool_id, "tool_config": body["tool_config"]}
@@ -31,10 +38,10 @@ class FakeElevenLabs:
 
 class SetupTests(unittest.TestCase):
     def repair(self, fake):
-        agent, tool, problems = setup_agent.inspect(fake, "a")
+        agent, tool, problems = setup_agent.inspect(fake, "a", LINDEN)
         self.assertTrue(problems)
-        setup_agent.apply(fake, "a", agent, tool)
-        self.assertEqual(setup_agent.inspect(fake, "a")[2], [])
+        setup_agent.apply(fake, "a", agent, tool, LINDEN)
+        self.assertEqual(setup_agent.inspect(fake, "a", LINDEN)[2], [])
         prompt = fake.agent["conversation_config"]["agent"]["prompt"]
         self.assertTrue(prompt["prompt"].startswith("You are Margot."))
         self.assertIn("other", prompt["tool_ids"])
@@ -48,5 +55,15 @@ class SetupTests(unittest.TestCase):
         self.assertEqual(self.repair(fake)["tool_ids"], ["other", "t1"])
 
     def test_rules_are_not_duplicated(self):
-        once = setup_agent.new_prompt("Base")
-        self.assertEqual(setup_agent.new_prompt(once), once)
+        once = setup_agent.new_prompt("Base", LINDEN)
+        self.assertEqual(setup_agent.new_prompt(once, LINDEN), once)
+
+    def test_new_venue_gets_its_own_agent(self):
+        fake = FakeElevenLabs()
+        fake.agent["conversation_config"]["tts"] = {"voice_id": "v1", "model_id": "m1", "speed": 1}
+        self.assertEqual(setup_agent.create(fake, JUNIPER, fake("GET", "/agents/a")), "fresh")
+        config = fake.created["conversation_config"]
+        self.assertEqual(config["tts"], {"voice_id": "v1", "model_id": "m1"})
+        self.assertIn("Juniper Yard", config["agent"]["first_message"])
+        self.assertIn("in dollars", config["agent"]["prompt"]["prompt"])
+        self.assertNotIn("Margot", str(config))

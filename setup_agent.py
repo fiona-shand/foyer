@@ -1,7 +1,9 @@
-"""Check or repair the ElevenLabs agent behind Margot.
+"""Keep a venue's ElevenLabs agent in step with venues/<slug>.json.
 
-python setup_agent.py --check   report problems, change nothing
-python setup_agent.py           show the changes, ask, then apply them
+bash start.sh setup [venue] --check   report problems, change nothing
+bash start.sh setup [venue]           show the changes, ask, then apply them
+
+A venue with no agent yet gets a new one, copied from your existing agent's voice and model.
 """
 import json
 import os
@@ -10,9 +12,21 @@ import time
 
 import httpx
 
+import venue as venues
+
 BASE = "https://api.elevenlabs.io/v1/convai"
 START, END = "<!-- foyer-tools -->", "<!-- /foyer-tools -->"
-RULES = f"""{START}
+def rules(venue):
+    rooms = "; ".join(f"{room.name} (up to {room.capacity} guests)" for room in venue.rooms)
+    notice = f" It needs {venue.notice_days} days' notice." if venue.notice_days else ""
+    return f"""{START}
+# The venue
+You are {venue.concierge.name}, the AI events concierge for {venue.name}, {venue.city}. It is a fictional demo venue.
+Manner: {venue.concierge.tone}
+Rooms: {rooms}.{notice}
+Budgets and prices are in {venues.CURRENCY_NAMES[venue.currency]}. Do not collect personal or payment details.
+To finish, ask the guest to end the call, check the form and click Send for review.
+
 # Checking availability
 These rules replace any earlier instructions about checking availability.
 - You can check availability yourself with the check_event tool. Never say you will check without calling it in that same turn.
@@ -28,7 +42,7 @@ These rules replace any earlier instructions about checking availability.
 TOOL = {
     "type": "client",
     "name": "check_event",
-    "description": "Checks Linden House room availability and estimated price. Call as soon as the guest agrees "
+    "description": "Checks room availability and estimated price. Call as soon as the guest agrees "
                    "to the details, and again after any change. Returns options, or alternatives if nothing fits.",
     "expects_response": True,
     "response_timeout_secs": 20,
@@ -39,8 +53,8 @@ TOOL = {
             "occasion": {"type": "string", "description": "Short event name, such as Christmas party"},
             "day": {"type": "string", "description": "Event date as YYYY-MM-DD"},
             "guests": {"type": "integer", "description": "Number of guests"},
-            "budget": {"type": "integer", "description": "Total budget in pounds. Leave out if the guest "
-                                                         "wants the lowest price or gave no figure"},
+            "budget": {"type": "integer", "description": "Total budget as a whole number, in the venue's "
+                                                         "currency. Leave out if none was given"},
         },
     },
 }
@@ -56,10 +70,12 @@ def tool_problems(tool):
         found.append("the tool's parameters do not match what Foyer expects")
     elif set(params.get("required") or []) != set(TOOL["parameters"]["required"]):
         found.append("the wrong tool parameters are required (budget should be optional)")
+    if "pounds" in json.dumps(params):
+        found.append("the tool assumes pounds, which is wrong for venues in other currencies")
     return found
 
 
-def inspect(call, agent_id):
+def inspect(call, agent_id, venue):
     """Return the agent, its check_event tool if attached, and a list of problems."""
     agent = call("GET", f"/agents/{agent_id}")
     config = agent["conversation_config"]
@@ -71,18 +87,41 @@ def inspect(call, agent_id):
     events = (config.get("conversation") or {}).get("client_events")
     if events is not None and "client_tool_call" not in events:
         problems.append("the agent does not send tool calls to the browser")
-    if RULES not in (prompt.get("prompt") or ""):
-        problems.append("the prompt is missing Foyer's rules for calling the tool")
+    if rules(venue) not in (prompt.get("prompt") or ""):
+        problems.append(f"the prompt is out of step with venues/{venue.slug}.json")
     return agent, tool, problems
 
 
-def new_prompt(old):
+def new_prompt(old, venue):
     if START in old and END in old:
         old = old[:old.index(START)] + old[old.index(END) + len(END):]
-    return old.rstrip() + "\n\n" + RULES
+    return old.rstrip() + "\n\n" + rules(venue)
 
 
-def apply(call, agent_id, agent, tool):
+def create(call, venue, base, tool=None):
+    """Make a new agent for a venue, reusing the base agent's voice, model and working check_event tool."""
+    config = base["conversation_config"]
+    old = config["agent"]["prompt"]
+    tts = {key: value for key, value in (config.get("tts") or {}).items() if key in ("voice_id", "model_id") and value}
+    if venue.concierge.voice_id:
+        tts["voice_id"] = venue.concierge.voice_id
+    prompt = {"prompt": rules(venue)} | ({"llm": old["llm"]} if old.get("llm") else {})
+    body = {"agent": {"first_message": venue.concierge.greeting, "prompt": prompt}}
+    if tool and not tool_problems(tool):
+        prompt["tool_ids"] = [tool["id"]]
+    if config["agent"].get("language"):
+        body["agent"]["language"] = config["agent"]["language"]
+    if tts:
+        body["tts"] = tts
+    return call("POST", "/agents/create", {"name": f"Foyer · {venue.name}", "conversation_config": body})["agent_id"]
+
+
+def remember(slug, agent_id):
+    saved = json.loads(venues.AGENTS.read_text()) if venues.AGENTS.exists() else {}
+    venues.AGENTS.write_text(json.dumps(saved | {slug: agent_id}, indent=2) + "\n")
+
+
+def apply(call, agent_id, agent, tool, venue):
     config = agent["conversation_config"]
     prompt = config["agent"]["prompt"]
     ids = list(prompt.get("tool_ids") or [])
@@ -90,16 +129,22 @@ def apply(call, agent_id, agent, tool):
         ids.append(call("POST", "/tools", {"tool_config": TOOL})["id"])
     elif tool_problems(tool):
         call("PATCH", f"/tools/{tool['id']}", {"tool_config": TOOL})
-    changes = {"agent": {"prompt": {"prompt": new_prompt(prompt.get("prompt") or ""), "tool_ids": ids}}}
+    changes = {"agent": {"prompt": {"prompt": new_prompt(prompt.get("prompt") or "", venue), "tool_ids": ids}}}
     events = (config.get("conversation") or {}).get("client_events")
     if events is not None and "client_tool_call" not in events:
         changes["conversation"] = {"client_events": [*events, "client_tool_call"]}
     call("PATCH", f"/agents/{agent_id}", {"conversation_config": changes})
 
 
+def confirm(question):
+    return input(question + " [y/N] ").strip().lower() == "y"
+
+
 def main():
-    key, agent_id = os.getenv("ELEVENLABS_API_KEY"), os.getenv("ELEVENLABS_AGENT_ID")
-    if not key or not agent_id:
+    names = [arg for arg in sys.argv[1:] if not arg.startswith("-")]
+    venue = venues.load(names[0] if names else None)
+    key, base_id = os.getenv("ELEVENLABS_API_KEY"), os.getenv("ELEVENLABS_AGENT_ID")
+    if not key or not base_id:
         sys.exit("Set ELEVENLABS_API_KEY and ELEVENLABS_AGENT_ID in this Terminal session first.")
     with httpx.Client(headers={"xi-api-key": key}, timeout=20) as client:
         def call(method, path, body=None):
@@ -110,33 +155,48 @@ def main():
                 sys.exit(f"ElevenLabs returned {response.status_code} for {method} {path.split('/')[1]}: {response.text[:400]}")
             return response.json()
 
-        agent, tool, problems = inspect(call, agent_id)
+        agent_id, created = venues.agent_id(venue.slug), False
+        if not agent_id:
+            print(f"{venue.name} has no agent yet.")
+            if "--check" in sys.argv:
+                return
+            if not confirm(f"Create a new ElevenLabs agent called Foyer · {venue.name}?"):
+                print("Nothing changed.")
+                return
+            base, shared, _ = inspect(call, base_id, venue)
+            agent_id, created = create(call, venue, base, shared), True
+            remember(venue.slug, agent_id)
+
+        agent, tool, problems = inspect(call, agent_id, venue)
         print(f"Agent: {agent.get('name') or agent_id}")
         if not problems:
-            print("Everything looks right.")
+            print(f"{venue.concierge.name} matches venues/{venue.slug}.json.")
             return
-        print("Problems found:")
-        for problem in problems:
-            print(f"  - {problem}")
-        if "--check" in sys.argv:
-            return
-        print("\nThis will", "repair" if tool else "create and attach", "the check_event tool and add Foyer's rules to the end of the prompt.")
-        if input("Apply these changes to the agent? [y/N] ").strip().lower() != "y":
-            print("Nothing changed.")
-            return
-        backup = f"agent-backup-{time.strftime('%Y%m%d-%H%M%S')}.json"
-        with open(backup, "w") as file:
-            json.dump({"agent": agent, "tool": tool}, file, indent=2)
-        print(f"Backup saved to {backup}")
-        apply(call, agent_id, agent, tool)
-        after, _, left = inspect(call, agent_id)
+        backup = None
+        if not created:
+            print("Problems found:")
+            for problem in problems:
+                print(f"  - {problem}")
+            if "--check" in sys.argv:
+                return
+            print("\nThis will", "update" if tool else "create and attach",
+                  "the check_event tool if needed and refresh Foyer's section at the end of the prompt.")
+            if not confirm("Apply these changes to the agent?"):
+                print("Nothing changed.")
+                return
+            backup = f"agent-backup-{time.strftime('%Y%m%d-%H%M%S')}.json"
+            with open(backup, "w") as file:
+                json.dump({"agent": agent, "tool": tool}, file, indent=2)
+            print(f"Backup saved to {backup}")
+        apply(call, agent_id, agent, tool, venue)
+        after, _, left = inspect(call, agent_id, venue)
         old, new = agent["conversation_config"], after["conversation_config"]
         if old["agent"].get("first_message") != new["agent"].get("first_message") or \
                 (old.get("tts") or {}).get("voice_id") != (new.get("tts") or {}).get("voice_id"):
-            left.append(f"the greeting or voice changed unexpectedly; the originals are in {backup}")
+            left.append("the greeting or voice changed unexpectedly" + (f"; the originals are in {backup}" if backup else ""))
         if left:
             sys.exit("Still not right:\n" + "\n".join(f"  - {problem}" for problem in left))
-        print("Fixed. Start a new call to try it.")
+        print(f"Ready. {venue.concierge.name} matches venues/{venue.slug}.json. Start a new call to try it.")
 
 
 if __name__ == "__main__":

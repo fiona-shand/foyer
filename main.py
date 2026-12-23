@@ -1,17 +1,20 @@
 """Local, single-user sandbox. No external bookings or email delivery."""
 from datetime import date
+import json
 from pathlib import Path
 import os
 import sqlite3
 from contextlib import contextmanager
 
 from fastapi import FastAPI, HTTPException
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, HTMLResponse
 from pydantic import BaseModel, Field
 from typing import Literal, Optional
 
+import venue
+
 app = FastAPI(title="Foyer")
-ROOMS = [("The Library", 16, 750), ("Garden Room", 32, 1500), ("The Hall", 80, 3600)]
+VENUE = venue.load()
 
 
 class Enquiry(BaseModel):
@@ -31,9 +34,14 @@ class Decision(BaseModel):
     draft: str = Field(min_length=1, max_length=2500, pattern=r"\S")
 
 
+def database():
+    """Each venue keeps its enquiries in its own file."""
+    return "foyer.db" if VENUE.slug == venue.DEFAULT else f"foyer-{VENUE.slug}.db"
+
+
 @contextmanager
 def storage():
-    db = sqlite3.connect(os.getenv("FOYER_DB", "foyer.db"))
+    db = sqlite3.connect(os.getenv("FOYER_DB") or database())
     db.row_factory = sqlite3.Row
     try:
         with db:
@@ -47,32 +55,27 @@ def storage():
 
 @app.get("/")
 def index():
-    return FileResponse(Path(__file__).with_name("index.html"), headers={"Cache-Control":"no-store"})
+    page = Path(__file__).with_name("index.html").read_text(encoding="utf-8")
+    config = json.dumps(VENUE.public()).replace("<", "\\u003c")
+    return HTMLResponse(page.replace("__VENUE__", config), headers={"Cache-Control": "no-store"})
 
 
-def available(day: date, guests: int):
-    """Rooms that are free and big enough, cheapest first."""
-    rooms = []
-    for name, capacity, minimum in ROOMS:
-        # Simulated calendar: closed Sundays, Garden Room reserved Saturdays.
-        if day.weekday() == 6 or (day.weekday() == 5 and name == "Garden Room"):
-            continue
-        if guests <= capacity:
-            rooms.append(dict(room=name, estimate=max(minimum, 55 * guests)))
-    return rooms
+@app.get("/background")
+def background():
+    return FileResponse(venue.FOLDER / VENUE.theme.background, headers={"Cache-Control": "no-cache"})
 
 
 def closest(brief: Enquiry):
     """Up to three near misses: the same day at a higher price, then nearby dates within budget."""
     def fits(option):
         return brief.budget is None or option["estimate"] <= brief.budget
-    found = [option | {"day": brief.day.isoformat()} for option in available(brief.day, brief.guests)][:1]
+    found = [option | {"day": brief.day.isoformat()} for option in VENUE.available(brief.day, brief.guests)][:1]
     for gap in range(1, 15):
         for ordinal in (brief.day.toordinal() - gap, brief.day.toordinal() + gap):
             if not date.today().toordinal() <= ordinal <= date.max.toordinal():
                 continue
             day = date.fromordinal(ordinal)
-            match = next(filter(fits, available(day, brief.guests)), None)
+            match = next(filter(fits, VENUE.available(day, brief.guests)), None)
             if match:
                 found.append(match | {"day": day.isoformat()})
     return found[:3]
@@ -82,20 +85,26 @@ def closest(brief: Enquiry):
 def quote(brief: Enquiry):
     if brief.day < date.today():
         raise HTTPException(422, "Please choose today or a later date.")
-    options = [option for option in available(brief.day, brief.guests)
+    options = [option for option in VENUE.available(brief.day, brief.guests)
                if brief.budget is None or option["estimate"] <= brief.budget]
     alternatives = [] if options else closest(brief)
-    intro = f"Thank you for your enquiry about {brief.occasion.strip()} for {brief.guests} guests on {brief.day:%d %B %Y}."
+    intro = (f"Thank you for your enquiry about {brief.occasion.strip()} for {brief.guests} guests "
+             f"on {VENUE.write_date(brief.day)}.")
     if options:
         best = options[0]
-        message = f"{best['room']} looks like a fit. The estimated spend is £{best['estimate']:,}."
+        service = f", including {VENUE.service_percent}% service" if VENUE.service_percent else ""
+        message = f"{best['room']} looks like a fit. The estimated spend is {VENUE.money(best['estimate'])}{service}."
     else:
         message = "I couldn't find a room that fits the date, party size and budget together."
+        reason = VENUE.closed_reason(brief.day)
+        if reason:
+            message += " " + reason
         if alternatives:
             message += " The closest alternatives are " + "; ".join(
-                f"{o['room']} on {date.fromisoformat(o['day']):%A %d %B %Y} at £{o['estimate']:,}" for o in alternatives) + "."
-        elif brief.guests > max(capacity for _, capacity, _ in ROOMS):
-            message += f" Our largest room holds {max(capacity for _, capacity, _ in ROOMS)} guests."
+                f"{o['room']} on {VENUE.write_date(date.fromisoformat(o['day']), weekday=True)} at {VENUE.money(o['estimate'])}"
+                for o in alternatives) + "."
+        elif brief.guests > VENUE.largest:
+            message += f" Our largest room holds {VENUE.largest} guests."
         message += " Would you be open to a different date or budget?"
     return dict(options=options, alternatives=alternatives, message=message,
                 draft=f"Hello,\n\n{intro}\n\n{message}\n\nNo space has been reserved.\n\nThe events team")
@@ -141,7 +150,7 @@ def client():
 
 @app.get("/voice/status")
 def status():
-    configured = bool(os.getenv("ELEVENLABS_API_KEY") and os.getenv("ELEVENLABS_AGENT_ID"))
+    configured = bool(os.getenv("ELEVENLABS_API_KEY") and venue.agent_id(VENUE.slug))
     return {"ready": configured and Path(__file__).with_name("voice-client.js").exists()}
 
 
@@ -149,7 +158,7 @@ def status():
 async def session(request: Request):
     if request.headers.get("origin") not in {"http://127.0.0.1:8000", "http://localhost:8000", "http://127.0.0.1:8011", "http://localhost:8011"}:
         raise HTTPException(403, "Local browser only.")
-    key, agent = os.getenv("ELEVENLABS_API_KEY"), os.getenv("ELEVENLABS_AGENT_ID")
+    key, agent = os.getenv("ELEVENLABS_API_KEY"), venue.agent_id(VENUE.slug)
     if not key or not agent:
         raise HTTPException(503, "Live voice is not configured.")
     try:
@@ -164,8 +173,3 @@ async def session(request: Request):
     except (httpx.HTTPError, KeyError, TypeError, ValueError):
         raise HTTPException(502, "Voice service unavailable. Use guided mode.") from None
     return JSONResponse({"signedUrl": url}, headers={"Cache-Control": "no-store"})
-
-
-@app.get("/garden.jpg")
-def garden():
-    return FileResponse(Path(__file__).with_name("garden.jpg"))

@@ -1,0 +1,24 @@
+{
+  "name": "Juniper Yard",
+  "tagline": "Rooftop parties at Juniper Yard, Brooklyn",
+  "city": "Brooklyn, New York",
+  "locale": "en-US",
+  "currency": "USD",
+  "concierge": {
+    "name": "Iris",
+    "greeting": "Hi, thanks for calling Juniper Yard. I'm Iris, the AI events concierge. This is a demo, so please use made-up details. What are we celebrating?",
+    "tone": "Upbeat, quick and friendly. Short sentences. Never stuffy."
+  },
+  "price_per_guest": 95,
+  "service_percent": 20,
+  "notice_days": 3,
+  "closed_days": ["monday"],
+  "closed_dates": ["12-25", "01-01"],
+  "rooms": [
+    {"name": "Chef's Counter", "capacity": 10, "minimum": 900},
+    {"name": "The Greenhouse", "capacity": 40, "minimum": 2800, "closed_days": ["saturday"]},
+    {"name": "The Rooftop", "capacity": 120, "minimum": 7500}
+  ],
+  "sample": {"occasion": "Engagement party", "guests": 25, "budget": 4000},
+  "theme": {"background": "juniper-yard.svg", "accent": "#ffb86b", "ink": "#2b1d3a"}
+}

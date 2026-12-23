@@ -3,6 +3,9 @@ import unittest
 import os
 import tempfile
 from fastapi.testclient import TestClient
+from unittest.mock import patch
+import main
+import venue
 from main import app
 
 
@@ -69,6 +72,59 @@ class VenueTests(unittest.TestCase):
         self.assertEqual(self.client.patch("/leads/1",json=dict(status="declined",draft=draft)).status_code,200)
 
 
+class SecondVenueTests(unittest.TestCase):
+    """The same code with a different config: dollars, service charge, notice period and closing days."""
+    def setUp(self):
+        swap = patch.object(main, "VENUE", venue.load("juniper-yard"))
+        swap.start()
+        self.addCleanup(swap.stop)
+        self.client = TestClient(app)
+        self.addCleanup(self.client.close)
+        day = date.today() + timedelta(days=21+(4-date.today().weekday())%7)
+        while f"{day:%m-%d}" in main.VENUE.closed_dates:
+            day += timedelta(days=7)
+        self.friday = day
+
+    def quote(self, **changes):
+        data = dict(day=str(self.friday), guests=25, budget=4000, occasion="Engagement party")
+        return self.client.post("/quote", json=data | changes).json()
+
+    def test_service_and_currency(self):
+        reply = self.quote()
+        self.assertEqual(reply["options"][0], dict(room="The Greenhouse", estimate=3360))
+        self.assertIn("$3,360, including 20% service", reply["message"])
+        self.assertIn(f"{self.friday:%B} {self.friday.day}, {self.friday.year}", reply["draft"])
+
+    def test_closed_days_and_notice(self):
+        self.assertIn("closed on Mondays", self.quote(day=str(self.friday+timedelta(days=3)))["message"])
+        self.assertIn("3 days' notice", self.quote(day=str(date.today()+timedelta(days=1)))["message"])
+        self.assertFalse(self.quote(day=f"{date.today().year+1}-12-25", guests=5)["options"])
+
+    def test_page_and_database(self):
+        page = self.client.get("/").text
+        self.assertIn("Juniper Yard", page)
+        self.assertNotIn("Linden", page)
+        self.assertNotIn("Margot", page)
+        self.assertEqual(self.client.get("/background").headers["content-type"], "image/svg+xml")
+        self.assertEqual(main.database(), "foyer-juniper-yard.db")
+
+
+class ConfigTests(unittest.TestCase):
+    def test_every_venue_loads(self):
+        for name in venue.names():
+            with self.subTest(name):
+                self.assertTrue(venue.load(name).rooms)
+
+    def test_mistakes_are_caught(self):
+        with self.assertRaises(SystemExit):
+            venue.load("nowhere")
+        good = venue.load().model_dump()
+        for bad in [dict(price_per_gest=5), dict(currency="XYZ"), dict(rooms=[]), dict(closed_days=["funday"]),
+                    dict(closed_dates=["25-12"]), dict(theme=good["theme"] | dict(background="../main.py"))]:
+            with self.subTest(bad), self.assertRaises(ValueError):
+                venue.Venue(**(good | bad))
+
+
 class VoiceTests(unittest.TestCase):
     def setUp(self):
         self.client = TestClient(app)
@@ -79,14 +135,12 @@ class VoiceTests(unittest.TestCase):
         self.assertEqual(self.client.post("/voice/session").status_code,403)
 
     def test_no_keys(self):
-        from unittest.mock import patch
         with patch.dict(os.environ, {"ELEVENLABS_API_KEY":""}):
             self.assertFalse(self.client.get("/voice/status").json()["ready"])
             self.assertEqual(self.client.post("/voice/session",headers=self.origin).status_code,503)
 
     def test_mock_agent(self):
         import httpx
-        from unittest.mock import patch
         env = {"ELEVENLABS_AGENT_ID":"fake", "ELEVENLABS_API_KEY":"fake-secret"}
         with patch.dict(os.environ,env,clear=True), patch('main.httpx.AsyncClient.get') as get:
             for code in [200,401]:

@@ -1,7 +1,7 @@
 const {JSDOM}=require('jsdom'), assert=require('node:assert/strict')
 const {spawn}=require('node:child_process')
 const url='http://127.0.0.1:8172'
-const proc=spawn('python',['-m','uvicorn','main:app','--port','8172'],{env:{...process.env,FOYER_DB:'test-flow-'+process.pid+'.db',ELEVENLABS_API_KEY:''},stdio:'inherit'})
+const proc=spawn('python',['-m','uvicorn','main:app','--port','8172'],{env:{...process.env,FOYER_VENUE:'linden-house',FOYER_DB:'test-flow-'+process.pid+'.db',ELEVENLABS_API_KEY:''},stdio:'inherit'})
 async function until(check){
  for(let i=0;i<80;i++){if(await check())return;await new Promise(r=>setTimeout(r,50))}
  throw Error('Timed out: '+check)

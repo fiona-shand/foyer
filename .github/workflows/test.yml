@@ -13,4 +13,4 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: npm ci && npm run build && node flow.cjs
+      - run: npm ci && npm run build && node flow.cjs && node venue.cjs

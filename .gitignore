@@ -6,3 +6,4 @@ __pycache__/
 node_modules/
 voice-client.js
 agent-backup-*.json
+agents.local.json

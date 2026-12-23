@@ -1,0 +1,21 @@
+{
+  "name": "Linden House",
+  "tagline": "Private events at Linden House, London",
+  "city": "London",
+  "locale": "en-GB",
+  "currency": "GBP",
+  "concierge": {
+    "name": "Margot",
+    "greeting": "Hello, you're through to Linden House. I'm Margot, your AI events concierge. This is a demonstration, so please use fictional details. What are you planning?",
+    "tone": "Warm, polished and unhurried, like the best front-of-house manager you have met."
+  },
+  "price_per_guest": 55,
+  "closed_days": ["sunday"],
+  "rooms": [
+    {"name": "The Library", "capacity": 16, "minimum": 750},
+    {"name": "Garden Room", "capacity": 32, "minimum": 1500, "closed_days": ["saturday"]},
+    {"name": "The Hall", "capacity": 80, "minimum": 3600}
+  ],
+  "sample": {"occasion": "Birthday dinner", "guests": 25, "budget": 2000},
+  "theme": {"background": "linden-house.jpg", "accent": "#e4ed78", "ink": "#182840"}
+}
