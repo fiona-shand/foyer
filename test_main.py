@@ -36,6 +36,20 @@ class VenueTests(unittest.TestCase):
         for offset in (1,2):
             self.assertFalse(self.quote(day=str(self.friday+timedelta(days=offset))).json()["options"])
 
+    def test_open_budget_finds_lowest_price(self):
+        self.assertEqual(self.quote(guests=5,budget=None).json()["options"][0], dict(room="The Library",estimate=750))
+        self.assertEqual(self.client.post("/leads",json=self.data | dict(budget=None)).status_code,422)
+
+    def test_alternatives(self):
+        saturday=self.friday+timedelta(days=1)
+        reply=self.quote(day=str(saturday)).json()
+        self.assertFalse(reply["options"])
+        self.assertEqual(reply["alternatives"][0], dict(room="The Hall",estimate=3600,day=str(saturday)))
+        self.assertEqual(reply["alternatives"][1], dict(room="Garden Room",estimate=1500,day=str(self.friday)))
+        self.assertIn("closest alternatives",reply["message"])
+        self.assertIn("largest room holds 80",self.quote(guests=200,budget=90000).json()["message"])
+        self.assertEqual(self.quote(day="9999-12-31",budget=1).status_code,200)
+
     def test_bad_input(self):
         for change in [dict(day="2020-01-01"),dict(guests=0),dict(budget=-1),dict(occasion=" ")]:
             self.assertEqual(self.quote(**change).status_code,422)

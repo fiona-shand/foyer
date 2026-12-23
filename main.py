@@ -8,16 +8,21 @@ from contextlib import contextmanager
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
-from typing import Literal
+from typing import Literal, Optional
 
 app = FastAPI(title="Foyer")
 ROOMS = [("The Library", 16, 750), ("Garden Room", 32, 1500), ("The Hall", 80, 3600)]
 
 
-class Brief(BaseModel):
+class Enquiry(BaseModel):
     occasion: str = Field(min_length=1, max_length=80, pattern=r"^[^\r\n]*\S[^\r\n]*$")
     day: date
     guests: int = Field(ge=1, le=10000)
+    # No budget means "show me the lowest price".
+    budget: Optional[int] = Field(default=None, ge=0, le=10000000)
+
+
+class Brief(Enquiry):
     budget: int = Field(ge=0, le=10000000)
 
 
@@ -45,25 +50,54 @@ def index():
     return FileResponse(Path(__file__).with_name("index.html"), headers={"Cache-Control":"no-store"})
 
 
-@app.post("/quote")
-def quote(brief: Brief):
-    if brief.day < date.today():
-        raise HTTPException(422, "Please choose today or a later date.")
-    options = []
+def available(day: date, guests: int):
+    """Rooms that are free and big enough, cheapest first."""
+    rooms = []
     for name, capacity, minimum in ROOMS:
         # Simulated calendar: closed Sundays, Garden Room reserved Saturdays.
-        if brief.day.weekday() == 6 or (brief.day.weekday() == 5 and name == "Garden Room"):
+        if day.weekday() == 6 or (day.weekday() == 5 and name == "Garden Room"):
             continue
-        cost = max(minimum, 55 * brief.guests)
-        if brief.guests <= capacity and cost <= brief.budget:
-            options.append(dict(room=name, estimate=cost))
+        if guests <= capacity:
+            rooms.append(dict(room=name, estimate=max(minimum, 55 * guests)))
+    return rooms
+
+
+def closest(brief: Enquiry):
+    """Up to three near misses: the same day at a higher price, then nearby dates within budget."""
+    def fits(option):
+        return brief.budget is None or option["estimate"] <= brief.budget
+    found = [option | {"day": brief.day.isoformat()} for option in available(brief.day, brief.guests)][:1]
+    for gap in range(1, 15):
+        for ordinal in (brief.day.toordinal() - gap, brief.day.toordinal() + gap):
+            if not date.today().toordinal() <= ordinal <= date.max.toordinal():
+                continue
+            day = date.fromordinal(ordinal)
+            match = next(filter(fits, available(day, brief.guests)), None)
+            if match:
+                found.append(match | {"day": day.isoformat()})
+    return found[:3]
+
+
+@app.post("/quote")
+def quote(brief: Enquiry):
+    if brief.day < date.today():
+        raise HTTPException(422, "Please choose today or a later date.")
+    options = [option for option in available(brief.day, brief.guests)
+               if brief.budget is None or option["estimate"] <= brief.budget]
+    alternatives = [] if options else closest(brief)
     intro = f"Thank you for your enquiry about {brief.occasion.strip()} for {brief.guests} guests on {brief.day:%d %B %Y}."
     if options:
         best = options[0]
         message = f"{best['room']} looks like a fit. The estimated spend is £{best['estimate']:,}."
     else:
-        message = "I couldn't find a room that fits the date, party size and budget together. Would you be open to a different date or budget?"
-    return dict(options=options, message=message,
+        message = "I couldn't find a room that fits the date, party size and budget together."
+        if alternatives:
+            message += " The closest alternatives are " + "; ".join(
+                f"{o['room']} on {date.fromisoformat(o['day']):%A %d %B %Y} at £{o['estimate']:,}" for o in alternatives) + "."
+        elif brief.guests > max(capacity for _, capacity, _ in ROOMS):
+            message += f" Our largest room holds {max(capacity for _, capacity, _ in ROOMS)} guests."
+        message += " Would you be open to a different date or budget?"
+    return dict(options=options, alternatives=alternatives, message=message,
                 draft=f"Hello,\n\n{intro}\n\n{message}\n\nNo space has been reserved.\n\nThe events team")
 
 

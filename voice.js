@@ -5,7 +5,9 @@ export async function connect(handlers) {
   const {signedUrl} = await response.json()
   return Conversation.startSession({
     signedUrl, connectionType:'websocket',
-    clientTools:{check_event:handlers.check},
+    // Common names for the same check, in case the agent's tool is not called check_event.
+    clientTools:Object.fromEntries(['check_event','check_availability','checkAvailability','check_calendar','get_quote'].map(name=>[name,handlers.check])),
+    onUnhandledClientToolCall:({tool_name})=>handlers.unknownTool(tool_name),
     onMessage:({message,source})=>handlers.say(source==='user'?'You':'Margot',message),
     onModeChange:({mode})=>handlers.mode(mode),
     onDisconnect:handlers.close,

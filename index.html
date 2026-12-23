@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Foyer 3.1 · Linden House</title>
+<title>Foyer 3.2 · Linden House</title>
 <style>
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -65,7 +65,7 @@ header button:hover,#manual:hover{background:#1119}
 @media(max-height:570px){#home{padding-top:2vh;padding-bottom:20px}}
 </style></head>
 <body>
-<header><div class="mark"><svg viewBox="0 0 32 32" width="32" height="32" fill="none" stroke="currentColor" aria-hidden="true"><path d="M3 28h26M6 26V13h20v13M2 13l14-9 14 9zM10 16v3m12-3v3M10 22v3m12-3v3m-8 2v-7a2 2 0 0 1 4 0v7"/><circle cx="16" cy="9" r="1"/></svg>Linden House · 3.1</div>
+<header><div class="mark"><svg viewBox="0 0 32 32" width="32" height="32" fill="none" stroke="currentColor" aria-hidden="true"><path d="M3 28h26M6 26V13h20v13M2 13l14-9 14 9zM10 16v3m12-3v3M10 22v3m12-3v3m-8 2v-7a2 2 0 0 1 4 0v7"/><circle cx="16" cy="9" r="1"/></svg>Linden House · 3.2</div>
 <div class="line" id="nav"><button id="back" hidden>← Home</button><button id="about">How it works</button><button id="reviewBtn">Staff review</button></div></header>
 <main>
 <div id="notice" role="status"></div>
@@ -217,34 +217,108 @@ function ready(enabled){
 }
 api('/voice/status').then(s=>ready(s.ready)).catch(()=>ready(false))
 
-// Use explicit guest speech only. Never infer a price, default date or guest count.
-function toolBrief(args={}){
- return {
-  occasion:args.occasion??args.event_type,
-  day:args.day??args.event_date,
-  guests:args.guests??args.guest_count,
-  budget:args.budget??args.budget_gbp
+// Turn everyday speech into the four fields. Everything heard is shown on screen before anything is sent.
+const UNITS='zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(' ')
+const TENS='zero ten twenty thirty forty fifty sixty seventy eighty ninety'.split(' ')
+const ORDINALS={first:1,second:2,third:3,fourth:4,fifth:5,sixth:6,seventh:7,eighth:8,ninth:9,tenth:10,eleventh:11,twelfth:12,thirteenth:13,fourteenth:14,fifteenth:15,sixteenth:16,seventeenth:17,eighteenth:18,nineteenth:19,twentieth:20,thirtieth:30}
+const MONTHS='january february march april may june july august september october november december'.split(' ')
+const DAYS='sunday monday tuesday wednesday thursday friday saturday'.split(' ')
+const HOLIDAYS=[[/\bchristmas eve\b/,12,24],[/\bchristmas day\b|\bon christmas\b(?! eve)/,12,25],[/\bboxing day\b/,12,26],[/\bnew year'?s? eve\b/,12,31],[/\bnew year'?s? day\b/,1,1],[/\bvalentine'?s?(?: day)?\b/,2,14],[/\bon halloween\b/,10,31]]
+const GENERIC=['party','dinner','lunch','event','celebration','meeting','drinks']
+const PEOPLE='people|guests?|attendees|persons?|adults|friends|of us'
+
+// "seven hundred and fifty" → "750", "twenty fourth" → "24th"
+function digits(text){
+ const words=text.toLowerCase().replace(/[’‘]/g,"'").replace(/(\d),(?=\d{3}\b)/g,'$1').replace(/\b(\d+(?:\.\d+)?)k\b/g,(_,n)=>n*1000)
+  .replace(/\btwenty[ -]twenty(?:[ -](one|two|three|four|five|six|seven|eight|nine))?\b/g,(_,n)=>2020+(n?UNITS.indexOf(n):0))
+  .replace(/\b(twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)-/g,'$1 ').match(/[a-z']+|[^a-z']+/g)||[]
+ let out='',total=0,part=0,last=null,held=''
+ const flush=()=>{if(last!==null)out+=total+part;out+=held;total=part=0;last=null;held=''}
+ for(const word of words){
+  if(/^\s+$/.test(word)){if(last===null)out+=word;else held+=word;continue}
+  const unit=UNITS.indexOf(word),ten=TENS.indexOf(word),ord=ORDINALS[word]
+  if(ord&&(last===null||last==='ten'&&ord<10)){
+   const n=part+ord;total=part=0;last=null;held='';out+=n+'th';continue
+  }
+  if(unit>=0||ten>1){
+   const small=unit>=0&&unit<10
+   if(last==='unit'||last==='ten'&&!small)flush()
+   part+=unit>=0?unit:ten*10;last=unit>=0?'unit':'ten';held='';continue
+  }
+  if(word==='hundred'&&(last==='unit'||/\ba $/.test(out)&&last===null)){
+   if(last===null)out=out.replace(/a $/,'')
+   part=(part||1)*100;last='big';held='';continue
+  }
+  if(word==='thousand'&&(last||/\ba $/.test(out))){
+   if(last===null)out=out.replace(/a $/,'')
+   total=(part||1)*1000;part=0;last='big';held='';continue
+  }
+  if(word==='and'&&last==='big'){held+=word;continue}
+  flush();out+=word
  }
+ flush()
+ return out
 }
-function extract(text){
- const s=text.toLowerCase().replace(/(\d),(?=\d{3}\b)/g,'$1')
- const found={}
- const occasion=s.match(/\b(birthday (?:dinner|party|lunch)|wedding(?: reception)?|engagement party|private dinner|team dinner|company party|anniversary dinner|baby shower|corporate dinner|dinner party|birthday)\b/)
- const guests=s.match(/\b(\d{1,5})\s*(?:people|guests?|attendees|persons?)\b/)
- const budget=s.match(/£\s*(\d+)\b|\b(\d+)\s*(?:pounds?|gbp|quid)\b/)
+const isoDay=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')
+function findDay(s,now=new Date()){
  const iso=s.match(/\b20\d\d-\d{2}-\d{2}\b/)
- if(iso)found.day=iso[0]
- const date=s.match(/\b(\d{1,2})(?:st|nd|rd|th)?\s+(?:of )?([a-z]+),?\s+(20\d\d)\b/)
- const months='january february march april may june july august september october november december'.split(' ')
- if(date&&months.includes(date[2]))found.day=[date[3],months.indexOf(date[2])+1,date[1]].map(n=>String(n).padStart(2,'0')).join('-')
+ if(iso)return iso[0]
+ const today=new Date(now.getFullYear(),now.getMonth(),now.getDate())
+ // A date without a year means the next time it comes round.
+ const make=(month,day,year)=>{
+  let date=new Date(year||today.getFullYear(),month-1,day)
+  if(!year&&date<today)date=new Date(today.getFullYear()+1,month-1,day)
+  return date.getMonth()===month-1&&date.getDate()===+day?isoDay(date):undefined
+ }
+ const names=MONTHS.join('|')
+ let m=s.match(new RegExp('\\b(\\d{1,2})(?:st|nd|rd|th)?\\s+(?:of\\s+)?('+names+')\\b(?:,?\\s+(20\\d\\d)\\b)?'))
+ if(m)return make(MONTHS.indexOf(m[2])+1,m[1],+m[3])
+ m=s.match(new RegExp('\\b('+names+')\\s+(?:the\\s+)?(\\d{1,2})(?:st|nd|rd|th)?\\b(?!\\s*(?:'+PEOPLE+'|pounds?)\\b)(?:,?\\s+(20\\d\\d)\\b)?'))
+ if(m)return make(MONTHS.indexOf(m[1])+1,m[2],+m[3])
+ for(const [pattern,month,day] of HOLIDAYS)if(pattern.test(s)){
+  const year=s.match(/\b20\d\d\b(?!\s*(?:pounds?|gbp|quid))/)
+  return make(month,day,/£\s*20\d\d/.test(s)||!year?0:+year[0])
+ }
+ const shift=n=>isoDay(new Date(today.getFullYear(),today.getMonth(),today.getDate()+n))
+ if(/\btomorrow\b/.test(s))return shift(1)
+ if(/\b(today|tonight)\b/.test(s))return shift(0)
+ // "Next Friday" is ambiguous, so leave that for Margot to clarify.
+ m=s.match(new RegExp('\\b(?:this|on)\\s+('+DAYS.join('|')+')\\b'))
+ if(m)return shift((DAYS.indexOf(m[1])-today.getDay()+7)%7||7)
+}
+function extract(text,now){
+ const s=digits(text),found={}
+ const occasion=s.match(/\b(?:(?:christmas|new year'?s?|halloween|birthday|engagement|private|team|staff|office|work|company|corporate|family|anniversary|retirement|graduation|leaving|farewell|summer|hen|stag|baby|bridal|dinner|cocktail|networking|product|wedding|rehearsal|charity)(?: eve)? (?:party|dinner|lunch|brunch|breakfast|reception|shower|drinks|celebration|event|meeting|launch|do)|wedding|birthday|christening|conference|workshop|reunion|anniversary)\b/)
+  ||s.match(new RegExp('\\b(?:'+GENERIC.join('|')+')\\b'))
+ const guests=s.match(new RegExp('\\b(\\d{1,5})\\s*(?:'+PEOPLE+')\\b'))||s.match(/\b(?:party|table|group|dinner|lunch|event)\s+(?:of|for)\s+(\d{1,3})\b(?!\s*(?:pounds?|gbp|quid|hours?|(?:st|nd|rd|th)\b))/)
+ const day=findDay(s,now)
+ if(day)found.day=day
  if(occasion)found.occasion=occasion[0]
  if(guests)found.guests=+guests[1]
- if(budget&&!/per (person|guest|head)/.test(s))found.budget=+(budget[1]||budget[2])
+ if(!/(?:per|a|each) (?:person|guest|head)/.test(s)){
+  const budget=s.match(/£\s*(\d+)\b|\b(\d+)\s*(?:pounds?|gbp|quid)\b/)||s.match(/\b(?:budget|spend)(?: is| of| would be|'s)?(?: about| around| up to| roughly)? (\d{2,})\b/)
+  if(budget)found.budget=+(budget[1]||budget[2])
+  else if(/\bas (?:little|cheap|low)(?:ly)? as possible\b|\bcheapest\b|\blowest (?:price|cost|budget|spend|possible)\b|\b(?:no|any) (?:set |fixed |particular |specific )?budget\b/.test(s))found.budget='lowest'
+ }
  return found
+}
+function toolBrief(args={}){
+ const number=value=>{
+  if(value==null||value==='')return
+  if(typeof value==='number')return value
+  const n=digits(String(value)).match(/\d+/);return n?+n[0]:undefined
+ }
+ const day=args.day??args.event_date??args.date
+ return {
+  occasion:args.occasion??args.event_type,
+  day:day==null?undefined:findDay(digits(String(day)))??day,
+  guests:number(args.guests??args.guest_count),
+  budget:number(args.budget??args.budget_gbp)
+ }
 }
 function facts(data){
  const date=data.day?new Date(data.day+'T12:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):''
- el('facts').textContent=[data.occasion,date,data.guests&&data.guests+' guests',data.budget!=null&&'£'+Number(data.budget).toLocaleString('en-GB')+' budget'].filter(Boolean).join(' · ')
+ el('facts').textContent=[data.occasion,date,data.guests&&data.guests+' guests',data.budget==='lowest'?'lowest price':data.budget!=null&&'£'+Number(data.budget).toLocaleString('en-GB')+' budget'].filter(Boolean).join(' · ')
 }
 async function start(){
  const id=++version
@@ -255,50 +329,82 @@ async function start(){
  el('caption').textContent='Allow microphone access to speak with Margot.'
  el('source').textContent='Demo · ElevenLabs processes audio and may charge for use.'
  el('result').textContent='';facts({})
- let data={},seq=0,timer,quoted=false
+ let data={},seq=0,timer,nudge,quoted=false,result='',stalled=false,speaking=false,toolRan=false,checkedKey=''
  const current=()=>version===id
  function finish(reason){
   if(!current())return
-  version++;clearTimeout(timer)
+  version++;clearTimeout(timer);clearTimeout(nudge)
   const call=live;live=null
   call?.endSession().catch(()=>{})
   screen('guest')
-  info(reason||(quoted?'Check your details before sending for review.':'Call ended. Complete the details to check availability.'))
+  info(reason||(quoted&&data.budget==='lowest'?'Add a budget that covers the estimate, then check availability to send for review.':quoted?'Check your details before sending for review.':'Call ended. Complete the details to check availability.'))
  }
  el('end').onclick=el('edit').onclick=()=>finish()
+ // If Margot stalls while a result is ready, hand it to her as soon as she stops talking.
+ function prompt(){
+  clearTimeout(nudge)
+  if(!stalled||!quoted||!result)return
+  nudge=setTimeout(()=>{
+   if(!current()||!stalled||!quoted||!live)return
+   if(speaking)return prompt()
+   stalled=false
+   try{live.sendUserMessage('[Foyer system message, not the guest] The availability check has finished. Tell the guest this result now, in one or two sentences: '+result)}catch{}
+   if(!toolRan)say('System','Margot’s own check did not run, so Foyer checked from the conversation. Run “bash start.sh repair” in Terminal to fix it.')
+  },3500)
+ }
  async function lookup(args,automatic=false){
   if(!current())return 'Call ended.'
   clearTimeout(timer)
+  if(!automatic)toolRan=true
+  const input={...data}
+  for(const [key] of questions)if(args[key]!=null&&args[key]!=='')input[key]=args[key]
+  if(!automatic&&input.budget==null)input.budget='lowest'
   const request=++seq
-  reset();quoted=false
-  for(const [key] of questions)fields[key].value=args?.[key]??''
+  reset();quoted=false;result=''
+  for(const [key] of questions)fields[key].value=key==='budget'&&input[key]==='lowest'?'':input[key]??''
   el('source').textContent='Checking Linden House…';el('result').textContent=''
   try{
-   if(!form.checkValidity())throw Error('Please check the date, guest count and total budget.')
-   const input=brief()
-   facts(input)
-   const q=await api('/quote',input)
-   if(!current()||request!==seq)return 'Superseded.'
-   data=input;quoted=true
-   const best=q.options[0]
-   el('source').textContent=automatic?'Demo calendar · Checked from your words':'Demo calendar · Checked by Margot'
-   el('result').textContent=best?best.room+' · £'+best.estimate.toLocaleString('en-GB')+' estimated':'No match. Try another date or budget.'
-   el('answer').textContent=q.message;el('send').hidden=false;el('hear').hidden=!window.speechSynthesis
-   const payload=JSON.stringify({message:q.message,options:q.options,reserved:false})
-   if(automatic){
-    try{live?.sendContextualUpdate('Linden House already checked the current enquiry. Share this estimate on your next turn. '+payload)}catch{}
-   }
+   const bad=questions.map(([key])=>key).filter(key=>!(key==='budget'&&input.budget==='lowest')&&!fields[key].checkValidity())
+   if(bad.length)throw Error('Please check: '+bad.join(', ').replace('day','date')+'.')
+   const open=input.budget==='lowest'
+   const q=await api('/quote',{...brief(),budget:open?null:brief().budget})
+   const payload=JSON.stringify({message:q.message,options:q.options,alternatives:q.alternatives,reserved:false})
+   if(!current())return 'Call ended.'
+   // The guest may have changed something meanwhile. Margot still gets her answer, but the screen keeps the newest one.
+   if(request!==seq)return payload
+   data=input;facts(data);quoted=true;result=payload;checkedKey=JSON.stringify(questions.map(([key])=>data[key]))
+   const best=q.options[0],near=q.alternatives[0]
+   el('source').textContent=automatic?'Demo calendar · Checked from your conversation':'Demo calendar · Checked by Margot'
+   el('result').textContent=best?best.room+' · £'+best.estimate.toLocaleString('en-GB')+' estimated'
+    :near?'No exact match. Closest: '+near.room+', '+new Date(near.day+'T12:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})+' · £'+near.estimate.toLocaleString('en-GB'):'No match. Try another date or budget.'
+   el('answer').textContent=q.message;el('send').hidden=open;el('hear').hidden=!window.speechSynthesis
+   if(automatic)try{live?.sendContextualUpdate('Foyer has already checked the current enquiry. Share this result on your next turn. '+payload)}catch{}
+   prompt()
    return payload
   }catch(e){
    if(current()&&request===seq){
     el('source').textContent='Check failed'
     el('result').textContent=e.message+' Finish by typing to retry.'
    }
-   return JSON.stringify({error:'No quote. Verify all four fields or ask the guest to finish by typing.'})
+   return JSON.stringify({error:e.message+' Ask the guest to correct this, then call the tool again.'})
   }
+ }
+ function heard(changes){
+  // "The party is for five" should not replace "Christmas party".
+  if(data.occasion&&changes.occasion&&(GENERIC.includes(changes.occasion)||data.occasion.includes(changes.occasion)))delete changes.occasion
+  const next={...data,...changes}
+  if(!Object.keys(changes).length||JSON.stringify(questions.map(([key])=>next[key]))===checkedKey&&quoted)return
+  clearTimeout(timer);seq++;quoted=false;result='';reset()
+  data=next;facts(data)
+  for(const [key] of questions)fields[key].value=key==='budget'&&data[key]==='lowest'?'':data[key]??''
+  el('result').textContent=''
+  const missing=questions.filter(([key])=>data[key]==null).map(([key])=>key==='day'?'date':key)
+  el('source').textContent=missing.length?'Still needed · '+missing.join(', '):'Got it · Checking…'
+  if(!missing.length)timer=setTimeout(()=>lookup({},true),1400)
  }
  function message(who,text){
   if(!current())return
+  if(who==='You'&&text.startsWith('[Foyer system message'))return
   if(who==='Margot' && /<\/?(?:invoke|parameter|function_calls)\b/i.test(text)){
    const notice='Margot sent text instead of a tool call. You can finish by typing.'
    say('System',notice)
@@ -308,22 +414,22 @@ async function start(){
   text=text.replace(/\[(slow|pause|short pause|long pause)\]/gi,'').trim()
   if(!text||/^[. …]+$/.test(text))return
   say(who,text);el('caption').textContent=text
-  if(who!=='You')return
-  const changes=extract(text)
-  if(!Object.keys(changes).length)return
-  clearTimeout(timer);seq++;quoted=false;reset()
-  Object.assign(data,changes);facts(data)
-  for(const [key] of questions)fields[key].value=data[key]??''
-  el('result').textContent=''
-  const missing=questions.filter(([key])=>data[key]==null).map(([key])=>key)
-  el('source').textContent=missing.length?'Still needed · '+missing.join(', '):'Details heard · Waiting for Margot'
-  if(!missing.length)timer=setTimeout(()=>lookup({...data},true),1400)
+  if(who==='You')return heard(extract(text))
+  if(who!=='Margot')return
+  // Only trust Margot's words when she reads the whole enquiry back. The guest can still correct her.
+  if(/\b(confirm|recap|to check|read (?:that|this|it) back)\b/i.test(text)){
+   const back=extract(text)
+   if(questions.every(([key])=>back[key]!=null))heard(back)
+  }
+  stalled=/\b(?:i'll|i will|let me|i'm going to)\s+(?:just |now |quickly )?(?:check|look)|\bchecking\b|\bready to check\b|isn't coming through|\b(?:can't|cannot|couldn't|unable to) (?:reach|access|find|tell|check)/i.test(text.replace(/’/g,"'"))
+  prompt()
  }
  try{
   const {connect}=await import('/voice-client.js')
   if(!current())return
   const call=await connect({say:message,check:args=>lookup(toolBrief(args)),close:()=>finish(),
-   mode:mode=>{if(current())el('mode').textContent=mode==='speaking'?'Margot is speaking':'Listening'}})
+   unknownTool:name=>{if(current())say('System','Margot tried a tool named “'+name+'”, which Foyer does not have. Run “bash start.sh repair” in Terminal to fix it.')},
+   mode:mode=>{speaking=mode==='speaking';if(current())el('mode').textContent=mode==='speaking'?'Margot is speaking':'Listening'}})
   if(!current()){await call.endSession();return}
   live=call
   if(el('mode').textContent==='Connecting…')el('mode').textContent='Listening'
