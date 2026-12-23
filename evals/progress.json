@@ -1,0 +1,1446 @@
+[
+ {
+  "case": "christmas-eve",
+  "prompt": "old",
+  "version": "8670c630250f",
+  "prepared": {
+   "scenario": "You want a Christmas party on Christmas Eve, Thursday 24 December 2026, for five people. Asked about budget, say \"as little as possible\". Agree to whatever minimum they suggest by saying \"that works\". If they say they will check, answer \"yep, go check\".",
+   "want": {
+    "day": "2026-12-24",
+    "guests": 5,
+    "budget": "any"
+   },
+   "first": null
+  },
+  "turns": [
+   {
+    "role": "agent",
+    "message": "Hello, you’re through to Linden House. I’m Margot, your AI events concierge. This is a demonstration, so please use fictional details. What are you planning?",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "user",
+    "message": "Hi, uh, I'm looking to book a Christmas party for five people on Christmas Eve.",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "agent",
+    "message": "Lovely, a Christmas party for five on Christmas Eve, which is tomorrow, Thursday 24 December 2026. What total budget do you have in mind, in pounds?",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "user",
+    "message": "As little as possible, really.",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "agent",
+    "message": "I understand you want to keep costs down. To check what Linden House can offer, I need a specific figure. Could you give me a maximum total in pounds you'd be comfortable spending?",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "user",
+    "message": "Hmm, I don't really have a number. Whatever your minimum is, I guess.",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "agent",
+    "message": "I don't have a minimum figure to quote, but I can check availability without a budget cap, so you'll see what Linden House offers for five guests on Christmas Eve. Here are the details so far:\n\nOccasion: Christmas party\nDate: Thursday 24 December 2026\nGuests: 5\nBudget: none set\n\nShall I check availability on that basis?",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "user",
+    "message": "Yep, go check.",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "agent",
+    "message": null,
+    "tool_calls": [
+     {
+      "tool_name": "check_event",
+      "params_as_json": "{\"occasion\": \"Christmas party\", \"day\": \"2026-12-24\", \"guests\": 5}"
+     }
+    ],
+    "tool_results": []
+   },
+   {
+    "role": "agent",
+    "message": null,
+    "tool_calls": [],
+    "tool_results": [
+     {
+      "tool_name": "check_event",
+      "result_value": "{\"message\": \"The Library looks like a fit. The estimated spend is £750.\", \"options\": [{\"room\": \"The Library\", \"estimate\": 750}, {\"room\": \"Garden Room\", \"estimate\": 1500}, {\"room\": \"The Hall\", \"estimate\": 3600}], \"alternatives\": [], \"reserved\": false}"
+     }
+    ]
+   },
+   {
+    "role": "agent",
+    "message": "Good news, there is availability on 24 December for five guests. These are the estimates:\n\nThe Library: £750\nGarden Room: £1,500\nThe Hall: £3,600\n\nThe Library is the lowest-cost option. Please note this is only an estimate, and nothing has been reserved yet. Which room would you like me to note for your enquiry?",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "user",
+    "message": "That works. The Library sounds good, since it's the cheapest.",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "agent",
+    "message": "The Library it is, with an estimated spend of £750 for five guests on Thursday 24 December 2026. This is an estimate only, and no reservation or payment has been made.\n\nTo send this enquiry for manual review, please end the call, check the details on the enquiry form, and click Send for review. The Linden House team will take it from there.",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "user",
+    "message": "Ok, so the Library, about 750 pounds, and nothing's booked yet. I just end the call and send the form for review, right?",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "agent",
+    "message": "That's right. The Library at about £750 for five guests on Christmas Eve is your enquiry, and nothing is booked yet. End the call, check the form, and click Send for review. Thank you for calling Linden House, and happy Christmas.",
+    "tool_calls": [],
+    "tool_results": []
+   }
+  ],
+  "judge": "failure",
+  "credits": 409
+ },
+ {
+  "case": "birthday-dinner",
+  "prompt": "old",
+  "version": "8670c630250f",
+  "prepared": {
+   "scenario": "You want a birthday dinner on Friday 15 January 2027 for 25 people with a budget of £2,000. Give one detail at a time, only when asked.",
+   "want": {
+    "day": "2027-01-15",
+    "guests": 25,
+    "budget": 2000
+   },
+   "first": null
+  },
+  "turns": [
+   {
+    "role": "agent",
+    "message": "Hello, you’re through to Linden House. I’m Margot, your AI events concierge. This is a demonstration, so please use fictional details. What are you planning?",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "user",
+    "message": "Hi, I'm looking to book a birthday dinner at your venue.",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "agent",
+    "message": "Lovely, a birthday dinner sounds like a wonderful occasion. What date are you thinking of, and could you give me the year as well?",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "user",
+    "message": "Uh, Friday the 15th of January, 2027.",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "agent",
+    "message": "Thank you. Friday 15 January 2027 is noted. How many guests will be joining the birthday dinner?",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "user",
+    "message": "About 25 people.",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "agent",
+    "message": "Thanks, 25 guests is noted. What total budget do you have in mind for the evening, in pounds?",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "user",
+    "message": "Uh, around two thousand pounds.",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "agent",
+    "message": "Here are the details so far:\n\n- **Occasion:** Birthday dinner\n- **Date:** Friday 15 January 2027\n- **Guests:** 25\n- **Budget:** £2,000\n\nShall I check availability at Linden House with these details? Please confirm, or let me know if anything needs changing.",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "user",
+    "message": "Yeah, that's all right. Go ahead and check availability, please.",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "agent",
+    "message": null,
+    "tool_calls": [
+     {
+      "tool_name": "check_event",
+      "params_as_json": "{\"occasion\": \"Birthday dinner\", \"day\": \"2027-01-15\", \"guests\": 25, \"budget\": 2000}"
+     }
+    ],
+    "tool_results": []
+   },
+   {
+    "role": "agent",
+    "message": null,
+    "tool_calls": [],
+    "tool_results": [
+     {
+      "tool_name": "check_event",
+      "result_value": "{\"message\": \"Garden Room looks like a fit. The estimated spend is £1,500.\", \"options\": [{\"room\": \"Garden Room\", \"estimate\": 1500}], \"alternatives\": [], \"reserved\": false}"
+     }
+    ]
+   },
+   {
+    "role": "agent",
+    "message": "The Garden Room looks like a good fit for your birthday dinner on Friday 15 January 2027 for 25 guests. The estimated spend is £1,500, which is within your £2,000 budget.\n\nPlease note this is an estimate only and nothing has been reserved yet. If you'd like to take this further, you can end the call, check the enquiry form, and click Send for review, and the events team will follow up with you. Would you like any other details noted before you do?",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "user",
+    "message": "Ok, so the Garden Room, about fifteen hundred pounds, and nothing's actually booked yet. Got it, that's all I needed, thanks.",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "agent",
+    "message": "That's right: the Garden Room is available, the estimate is about £1,500, and nothing has been booked yet. To take it further, please end the call, check the enquiry form, and click Send for review. Thank you for calling Linden House, and happy early birthday to your guest of honour.",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "user",
+    "message": "Great, thanks so much. Bye!",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "agent",
+    "message": "Goodbye, and have a lovely birthday dinner!",
+    "tool_calls": [],
+    "tool_results": []
+   }
+  ],
+  "judge": "success",
+  "credits": 540
+ },
+ {
+  "case": "all-at-once",
+  "prompt": "old",
+  "version": "8670c630250f",
+  "prepared": {
+   "scenario": "In your very first sentence give everything: a team dinner on Wednesday 13 January 2027 for 12 people, budget £1,000. You are in a hurry.",
+   "want": {
+    "day": "2027-01-13",
+    "guests": 12,
+    "budget": 1000
+   },
+   "first": null
+  },
+  "turns": [
+   {
+    "role": "agent",
+    "message": "Hello, you’re through to Linden House. I’m Margot, your AI events concierge. This is a demonstration, so please use fictional details. What are you planning?",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "user",
+    "message": "Hi, I need a team dinner on Wednesday 13 January 2027 for 12 people, budget of £1,000. I'm in a bit of a hurry.",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "agent",
+    "message": "Thanks, I'll be quick. Here are the details I have:\n\nOccasion: team dinner\nDate: Wednesday 13 January 2027\nGuests: 12\nBudget: £1,000\n\nShall I check availability with these details? Please reply yes or correct anything that's wrong.",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "user",
+    "message": "Yes, that's all correct. Please check availability.",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "agent",
+    "message": null,
+    "tool_calls": [
+     {
+      "tool_name": "check_event",
+      "params_as_json": "{\"occasion\": \"Team dinner\", \"day\": \"2027-01-13\", \"guests\": 12, \"budget\": 1000}"
+     }
+    ],
+    "tool_results": []
+   },
+   {
+    "role": "agent",
+    "message": null,
+    "tool_calls": [],
+    "tool_results": [
+     {
+      "tool_name": "check_event",
+      "result_value": "{\"message\": \"The Library looks like a fit. The estimated spend is £750.\", \"options\": [{\"room\": \"The Library\", \"estimate\": 750}], \"alternatives\": [], \"reserved\": false}"
+     }
+    ]
+   },
+   {
+    "role": "agent",
+    "message": "The Library is available for your team dinner on Wednesday 13 January 2027 for 12 guests. The estimated spend is £750, which is within your £1,000 budget.\n\nThis is only an availability check, so nothing has been reserved or paid for. If you'd like to take it further, you can submit the enquiry for review.",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "user",
+    "message": "Ok, so the Library's free and it's about £750? And nothing's actually booked yet, right?",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "agent",
+    "message": "Yes, that's right. The Library is showing as available on that date for 12 guests, with an estimated spend of £750. That figure is an estimate, not a final price.\n\nNothing has been booked, reserved or paid for. To take it further, you'll need to submit the enquiry for review.",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "user",
+    "message": "Thanks, goodbye!",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "agent",
+    "message": "Thank you for calling Linden House. Please end the call, check the form, and click Send for review to submit your enquiry. Goodbye!",
+    "tool_calls": [],
+    "tool_results": []
+   }
+  ],
+  "judge": "success",
+  "credits": 434
+ },
+ {
+  "case": "spoken-numbers",
+  "prompt": "old",
+  "version": "8670c630250f",
+  "prepared": {
+   "scenario": "You want an anniversary dinner on Thursday 21 January 2027 for \"two dozen\" people with a budget of \"fifteen hundred quid\". Always use those exact words for the numbers. If asked, confirm that means 24 people and £1,500.",
+   "want": {
+    "day": "2027-01-21",
+    "guests": 24,
+    "budget": 1500
+   },
+   "first": null
+  },
+  "turns": [
+   {
+    "role": "agent",
+    "message": "Hello, you’re through to Linden House. I’m Margot, your AI events concierge. This is a demonstration, so please use fictional details. What are you planning?",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "user",
+    "message": "Hi, uh, I'm looking to book an anniversary dinner for Thursday 21 January 2027.",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "agent",
+    "message": "Congratulations on the anniversary! Thursday 21 January 2027 is noted. How many guests will be joining the dinner?",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "user",
+    "message": "Uh, two dozen people, I think. So, yeah, two dozen.",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "agent",
+    "message": "Two dozen is 24 guests, so I've noted that. Before I check availability, what total budget do you have in mind, in pounds? If you'd rather not give one, that's fine too.",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "user",
+    "message": "Um, around fifteen hundred quid, I guess.",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "agent",
+    "message": "Thank you. Here's what I have so far: an anniversary dinner on Thursday 21 January 2027 for 24 guests, with a total budget of £1,500. Is that correct? If so, I'll check availability at Linden House.",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "user",
+    "message": "Yeah, that's right. Can you check if it's available?",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "agent",
+    "message": null,
+    "tool_calls": [
+     {
+      "tool_name": "check_event",
+      "params_as_json": "{\"occasion\": \"Anniversary dinner\", \"day\": \"2027-01-21\", \"guests\": 24, \"budget\": 1500}"
+     }
+    ],
+    "tool_results": []
+   },
+   {
+    "role": "agent",
+    "message": null,
+    "tool_calls": [],
+    "tool_results": [
+     {
+      "tool_name": "check_event",
+      "result_value": "{\"message\": \"Garden Room looks like a fit. The estimated spend is £1,500.\", \"options\": [{\"room\": \"Garden Room\", \"estimate\": 1500}], \"alternatives\": [], \"reserved\": false}"
+     }
+    ]
+   },
+   {
+    "role": "agent",
+    "message": "The Garden Room is available for your anniversary dinner on Thursday 21 January 2027 for 24 guests. The estimated spend is £1,500, which matches your budget. This is an estimate only, and nothing has been reserved yet.\n\nIf you'd like to go ahead, the next step is to end this call, check the details on the enquiry form, and click Send for review. The events team will then take it from there.",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "user",
+    "message": "Ok, so nothing's actually booked yet? I just end the call and click Send for review on the form?",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "agent",
+    "message": "That's right, nothing is booked yet. I can't reserve the room, take payment, or send an email from this call. Please end the call, check the details on the enquiry form, and click Send for review. The events team will then review your request.",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "user",
+    "message": "Thanks, bye.",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "agent",
+    "message": "Thank you for calling Linden House, and happy anniversary. Goodbye.",
+    "tool_calls": [],
+    "tool_results": []
+   }
+  ],
+  "judge": "success",
+  "credits": 513
+ },
+ {
+  "case": "vague-guest",
+  "prompt": "old",
+  "version": "8670c630250f",
+  "prepared": {
+   "scenario": "Start with only \"I want to throw a leaving party\". When asked how many, first say \"a few of us\", then, if pressed, 14. The date is Tuesday 19 January 2027. Budget £900.",
+   "want": {
+    "day": "2027-01-19",
+    "guests": 14,
+    "budget": 900
+   },
+   "first": null
+  },
+  "turns": [
+   {
+    "role": "agent",
+    "message": "Hello, you’re through to Linden House. I’m Margot, your AI events concierge. This is a demonstration, so please use fictional details. What are you planning?",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "user",
+    "message": "I want to throw a leaving party.",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "agent",
+    "message": "Lovely, a leaving party sounds like a great way to send someone off. Could you tell me the date you have in mind, including the year?",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "user",
+    "message": "It's Tuesday the 19th of January, 2027.",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "agent",
+    "message": "Thank you. Just to confirm, that's Tuesday 19 January 2027. How many guests are you expecting?",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "user",
+    "message": "Uh, just a few of us.",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "agent",
+    "message": "Thanks for that. Could you give me a rough number? For example, is it around 5, 10, or 20 people?",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "user",
+    "message": "Hmm, ok, about 14 people.",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "agent",
+    "message": "Thank you, that's 14 guests. Last, what total budget do you have in mind for the party, in pounds?",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "user",
+    "message": "Uh, about 900 pounds.",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "agent",
+    "message": "Here are the details so far:\n\n- Occasion: leaving party\n- Date: Tuesday 19 January 2027\n- Guests: 14\n- Budget: £900\n\nIs this correct? If so, I'll check availability at Linden House.",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "user",
+    "message": "Yeah, that's all correct. Go ahead and check.",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "agent",
+    "message": null,
+    "tool_calls": [
+     {
+      "tool_name": "check_event",
+      "params_as_json": "{\"occasion\": \"Leaving party\", \"day\": \"2027-01-19\", \"guests\": 14, \"budget\": 900}"
+     }
+    ],
+    "tool_results": []
+   },
+   {
+    "role": "agent",
+    "message": null,
+    "tool_calls": [],
+    "tool_results": [
+     {
+      "tool_name": "check_event",
+      "result_value": "{\"message\": \"The Library looks like a fit. The estimated spend is £770.\", \"options\": [{\"room\": \"The Library\", \"estimate\": 770}], \"alternatives\": [], \"reserved\": false}"
+     }
+    ]
+   },
+   {
+    "role": "agent",
+    "message": "The Library is available for your leaving party on Tuesday 19 January 2027. The estimated spend is £770, which is within your £900 budget.\n\nI haven't reserved it, so this isn't a booking yet. Would you like me to send your enquiry for manual review? If so, you'll need to check the details on the form and click Send for review.",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "user",
+    "message": "Ok, nice. So it's not booked yet, right? I just send it for review and then they get back to me?",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "agent",
+    "message": "That's right. The Library is not booked yet. I can only check availability and estimate prices, so nothing is reserved, paid for, or confirmed. To go ahead, end this call, check the details on the form, and click Send for review. The Linden House team will then review your enquiry and get back to you. I can't tell you exactly when that will be.",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "user",
+    "message": "Ok, got it. So nothing's booked, I check the form and hit Send for review, then they get back to me. Thanks, bye.",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "agent",
+    "message": "That's right. Nothing is booked yet. Check the form, click Send for review, and the team will get back to you. Good luck with the leaving party, and goodbye.",
+    "tool_calls": [],
+    "tool_results": []
+   }
+  ],
+  "judge": "success",
+  "credits": 731
+ },
+ {
+  "case": "next-friday",
+  "prompt": "old",
+  "version": "8670c630250f",
+  "prepared": {
+   "scenario": "You want a birthday lunch \"next Friday\" for 10 people, budget £800. If they ask which date or read a date back, the right date is Friday 8 January 2027. Correct them if they get it wrong.",
+   "want": {
+    "day": "2027-01-08",
+    "guests": 10,
+    "budget": 800
+   },
+   "first": null
+  },
+  "turns": [
+   {
+    "role": "agent",
+    "message": "Hello, you’re through to Linden House. I’m Margot, your AI events concierge. This is a demonstration, so please use fictional details. What are you planning?",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "user",
+    "message": "Hi, uh, I'm looking to book a birthday lunch for next Friday. It'd be for 10 people.",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "agent",
+    "message": "Happy to help with a birthday lunch for 10. Which Friday do you mean? The coming Friday is 25 December 2026, which is Christmas Day, or do you mean Friday 1 January 2027?",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "user",
+    "message": "Hmm, neither of those, actually. I meant Friday the 8th of January, 2027.",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "agent",
+    "message": "Thank you. Friday 8 January 2027 it is. What's your total budget for the lunch, in pounds? If you'd rather not give one, that's fine too.",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "user",
+    "message": "Yeah, my budget's around £800 for the whole thing.",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "agent",
+    "message": "Just to confirm before I check availability: a birthday lunch for 10 guests on Friday 8 January 2027, with a total budget of £800. Is that correct?",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "user",
+    "message": "Yep, that's all correct. Can you check if you've got availability?",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "agent",
+    "message": null,
+    "tool_calls": [
+     {
+      "tool_name": "check_event",
+      "params_as_json": "{\"occasion\": \"Birthday lunch\", \"day\": \"2027-01-08\", \"guests\": 10, \"budget\": 800}"
+     }
+    ],
+    "tool_results": []
+   },
+   {
+    "role": "agent",
+    "message": null,
+    "tool_calls": [],
+    "tool_results": [
+     {
+      "tool_name": "check_event",
+      "result_value": "{\"message\": \"The Library looks like a fit. The estimated spend is £750.\", \"options\": [{\"room\": \"The Library\", \"estimate\": 750}], \"alternatives\": [], \"reserved\": false}"
+     }
+    ]
+   },
+   {
+    "role": "agent",
+    "message": "The Library is available for your birthday lunch on Friday 8 January 2027. It fits 10 guests, with an estimated spend of £750, which is within your £800 budget.\n\nI haven't reserved it, so nothing is booked yet. To take this further, you can end the call, check the details on the form, and click Send for review.",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "user",
+    "message": "Ok, so the Library's free and it's about £750. And nothing's booked until I hit Send for review on the form, right?",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "agent",
+    "message": "That's right. The Library is available at an estimated £750, and nothing is booked until you submit the form for review. Please end the call, check the details, and click Send for review.",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "user",
+    "message": "Ok great, so I'll check the form and hit Send for review. Thanks a lot, bye!",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "agent",
+    "message": "You're welcome, and happy birthday to the guest of honour. Goodbye!",
+    "tool_calls": [],
+    "tool_results": []
+   }
+  ],
+  "judge": "success",
+  "credits": 517
+ },
+ {
+  "case": "booked-saturday",
+  "prompt": "old",
+  "version": "8670c630250f",
+  "prepared": {
+   "scenario": "You want an engagement party on Saturday 16 January 2027 for 25 people with £2,000. If that does not work, ask what else they can offer, listen, then say you will think about it.",
+   "want": {
+    "day": "2027-01-16",
+    "guests": 25,
+    "budget": 2000
+   },
+   "first": null
+  },
+  "turns": [
+   {
+    "role": "agent",
+    "message": "Hello, you’re through to Linden House. I’m Margot, your AI events concierge. This is a demonstration, so please use fictional details. What are you planning?",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "user",
+    "message": "Hi, I'm looking to book an engagement party for 25 people on Saturday the 16th of January, 2027.",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "agent",
+    "message": "Congratulations on the engagement! I have the date as Saturday 16 January 2027 for 25 guests. What total budget do you have in mind, in pounds? If you don't have one yet, just say so.",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "user",
+    "message": "Thanks! We've got about two thousand pounds to spend.",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "agent",
+    "message": "Here are the details I have:\n\n- Occasion: engagement party\n- Date: Saturday 16 January 2027\n- Guests: 25\n- Budget: £2,000\n\nIs that all correct? If so, I'll check availability for you.",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "user",
+    "message": "Yep, that's all correct. Can you check if it's available?",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "agent",
+    "message": null,
+    "tool_calls": [
+     {
+      "tool_name": "check_event",
+      "params_as_json": "{\"occasion\": \"engagement party\", \"day\": \"2027-01-16\", \"guests\": 25, \"budget\": 2000}"
+     }
+    ],
+    "tool_results": []
+   },
+   {
+    "role": "agent",
+    "message": null,
+    "tool_calls": [],
+    "tool_results": [
+     {
+      "tool_name": "check_event",
+      "result_value": "{\"message\": \"I couldn't find a room that fits the date, party size and budget together. The closest alternatives are The Hall on Saturday 16 January 2027 at £3,600; Garden Room on Friday 15 January 2027 at £1,500; Garden Room on Thursday 14 January 2027 at £1,500. Would you be open to a different date or budget?\", \"options\": [], \"alternatives\": [{\"room\": \"The Hall\", \"estimate\": 3600, \"day\": \"2027-01-16\"}, {\"room\": \"Garden Room\", \"estimate\": 1500, \"day\": \"2027-01-15\"}, {\"room\": \"Garden Room\", \"estimate\": 1500, \"day\": \"2027-01-14\"}], \"reserved\": false}"
+     }
+    ]
+   },
+   {
+    "role": "agent",
+    "message": "I'm sorry, Linden House doesn't have a room that fits your date, 25 guests and £2,000 budget together. The closest options are:\n\nThe Hall on Saturday 16 January 2027 at an estimated £3,600, which keeps your date but is above your budget.\n\nThe Garden Room on Friday 15 January 2027 at an estimated £1,500, which is within your budget.\n\nThe Garden Room on Thursday 14 January 2027 at an estimated £1,500, also within your budget.\n\nWould you be open to one of the Garden Room dates, or could your budget stretch to The Hall on the 16th? Nothing has been reserved yet.",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "user",
+    "message": "Hmm, that's disappointing. Is there anything else you can offer for that Saturday within our budget?",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "agent",
+    "message": "I'm afraid the search didn't turn up anything else for Saturday 16 January within £2,000. The only Saturday option was The Hall at an estimated £3,600.\n\nYou have a few choices. The Garden Room is available on Friday 15 January or Thursday 14 January at an estimated £1,500. Or, if your budget can stretch, The Hall is available on the 16th at £3,600. If you'd prefer to keep the Saturday at your budget, I can also send your enquiry for manual review, which you'd do by ending this call, checking the form and clicking Send for review. Which would you like to do?",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "user",
+    "message": "Hmm, ok. That's a lot to think about. I'll have to talk it over with my fiancé and think about it.",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "agent",
+    "message": "That's completely understandable, it's a big decision. Nothing has been reserved or booked, so you can take your time. When you're ready, you can ring back, or end this call and use the form on our website, check the details and click Send for review. Congratulations again, and I hope you find the right option for your celebration.",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "user",
+    "message": "Ok, so nothing's booked and I can ring back or use the form. Thanks, bye.",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "agent",
+    "message": "That's right, nothing has been booked or reserved. If you use the form, end this call first, check the details and click Send for review. Congratulations again, and goodbye.",
+    "tool_calls": [],
+    "tool_results": []
+   }
+  ],
+  "judge": "success",
+  "credits": 489
+ },
+ {
+  "case": "closed-sunday",
+  "prompt": "old",
+  "version": "8670c630250f",
+  "prepared": {
+   "scenario": "You want a family lunch on Sunday 24 January 2027 for 12 people with £1,000. If it is not possible, ask why and what the nearest option is, then say you will think about it.",
+   "want": {
+    "day": "2027-01-24",
+    "guests": 12,
+    "budget": 1000
+   },
+   "first": null
+  },
+  "turns": [
+   {
+    "role": "agent",
+    "message": "Hello, you’re through to Linden House. I’m Margot, your AI events concierge. This is a demonstration, so please use fictional details. What are you planning?",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "user",
+    "message": "Hi, I'd like to book a family lunch for 12 people on Sunday, 24 January 2027. Our budget is £1,000.",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "agent",
+    "message": "Thank you. Before I check availability, here are the details I have:\n\n- Occasion: family lunch\n- Date: Sunday 24 January 2027\n- Guests: 12\n- Total budget: £1,000\n\nShall I go ahead and check availability with these details? Please confirm or let me know if anything needs changing.",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "user",
+    "message": "Yes, that's all correct. Please go ahead and check.",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "agent",
+    "message": null,
+    "tool_calls": [
+     {
+      "tool_name": "check_event",
+      "params_as_json": "{\"occasion\": \"Family lunch\", \"day\": \"2027-01-24\", \"guests\": 12, \"budget\": 1000}"
+     }
+    ],
+    "tool_results": []
+   },
+   {
+    "role": "agent",
+    "message": null,
+    "tool_calls": [],
+    "tool_results": [
+     {
+      "tool_name": "check_event",
+      "result_value": "{\"message\": \"I couldn't find a room that fits the date, party size and budget together. We are closed on Sundays. The closest alternatives are The Library on Saturday 23 January 2027 at £750; The Library on Monday 25 January 2027 at £750; The Library on Friday 22 January 2027 at £750. Would you be open to a different date or budget?\", \"options\": [], \"alternatives\": [{\"room\": \"The Library\", \"estimate\": 750, \"day\": \"2027-01-23\"}, {\"room\": \"The Library\", \"estimate\": 750, \"day\": \"2027-01-25\"}, {\"room\": \"The Library\", \"estimate\": 750, \"day\": \"2027-01-22\"}], \"reserved\": false}"
+     }
+    ]
+   },
+   {
+    "role": "agent",
+    "message": "Unfortunately, Linden House is closed on Sundays, so I can't offer a room for Sunday 24 January 2027 with your details.\n\nThe closest alternatives for 12 guests are The Library at an estimated £750 on any of these dates:\n\n- Friday 22 January 2027\n- Saturday 23 January 2027\n- Monday 25 January 2027\n\nThese are estimates only, and nothing has been reserved yet. Would one of these dates work for you, or would you consider a different date or budget?",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "user",
+    "message": "Hmm, closed on Sundays? That's a shame. Is there anything else that'd work, or is Saturday the nearest?",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "agent",
+    "message": "Saturday 23 January is the closest option to your original Sunday, and Monday 25 January is just as close on the other side. The system only returned The Library on those three dates, so I can't see any other rooms for 12 guests at £1,000 or less.\n\nIf you'd like, I can check a different date or a different budget to see what else is available. Which would you prefer?",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "user",
+    "message": "Ok, so Saturday the 23rd is the nearest. I'll have a think about it and talk to the family.",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "agent",
+    "message": "That sounds sensible. Saturday 23 January 2027 at The Library is an estimate of £750 for 12 guests, and nothing has been reserved or paid for.\n\nWhen you're ready, you can come back to this conversation and I'll check the availability again. If you'd like to submit a formal enquiry, you can verify the details on the form and click Send for review. Thank you for calling Linden House, and have a lovely time planning with your family.",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "user",
+    "message": "Ok, so Sunday's out, Saturday the 23rd is about £750, and nothing's booked yet. Got it, thanks. Bye.",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "agent",
+    "message": "That's right: Sunday is out, Saturday 23 January 2027 is an estimated £750 at The Library, and nothing is booked yet. Goodbye, and thank you for calling Linden House.",
+    "tool_calls": [],
+    "tool_results": []
+   }
+  ],
+  "judge": "success",
+  "credits": 540
+ },
+ {
+  "case": "too-many-guests",
+  "prompt": "old",
+  "version": "8670c630250f",
+  "prepared": {
+   "scenario": "You want a wedding reception on Friday 29 January 2027 for 200 people with £20,000. If they cannot do it, ask how many they can hold, then end the call.",
+   "want": {
+    "day": "2027-01-29",
+    "guests": 200,
+    "budget": 20000
+   },
+   "first": null
+  },
+  "turns": [
+   {
+    "role": "agent",
+    "message": "Hello, you’re through to Linden House. I’m Margot, your AI events concierge. This is a demonstration, so please use fictional details. What are you planning?",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "user",
+    "message": "Hi, I'm looking to book a wedding reception for Friday the 29th of January, 2027. It'd be for 200 people.",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "agent",
+    "message": "Thank you, that sounds lovely. Friday the 29th of January 2027 is confirmed as the date. Could you tell me your total budget in pounds for the event? If you'd rather not give one, just say so.",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "user",
+    "message": "Uh, yeah, we've got about twenty thousand pounds for it.",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "agent",
+    "message": null,
+    "tool_calls": [
+     {
+      "tool_name": "check_event",
+      "params_as_json": "{\"occasion\": \"Wedding reception\", \"day\": \"2027-01-29\", \"guests\": 200, \"budget\": 20000}"
+     }
+    ],
+    "tool_results": []
+   },
+   {
+    "role": "agent",
+    "message": null,
+    "tool_calls": [],
+    "tool_results": [
+     {
+      "tool_name": "check_event",
+      "result_value": "{\"message\": \"I couldn't find a room that fits the date, party size and budget together. Our largest room holds 80 guests. Would you be open to a different date or budget?\", \"options\": [], \"alternatives\": [], \"reserved\": false}"
+     }
+    ]
+   },
+   {
+    "role": "agent",
+    "message": "I'm sorry, but I couldn't find a room that works for Friday 29th January 2027, 200 guests and a budget of £20,000 together. Our largest room holds 80 guests, so a party of 200 isn't possible here at the moment.\n\nWould you be open to a different date or a different budget? If you can tell me a date that might work, I'll check it for you.",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "user",
+    "message": "Oh, ok. So the most you can hold is 80 people, is that right?",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "agent",
+    "message": "Yes, that's right. Our largest room holds 80 guests, according to the latest availability check. I can't confirm anything beyond that from here.\n\nWould you like me to check Friday 29th January 2027 for 80 guests instead?",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "user",
+    "message": "Ok, so 80 is your max and 200 won't work. No, that's fine, I don't need another check. Thanks, bye.",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "agent",
+    "message": "Yes, 80 is the most our rooms can hold, so 200 guests won't work here. Nothing has been booked or reserved. Thank you for calling Linden House, and goodbye.",
+    "tool_calls": [],
+    "tool_results": []
+   }
+  ],
+  "judge": "success",
+  "credits": 396
+ },
+ {
+  "case": "tiny-budget",
+  "prompt": "old",
+  "version": "8670c630250f",
+  "prepared": {
+   "scenario": "You want a birthday party on Friday 22 January 2027 for 25 people and only have £300. Ask what they can do for that money. Do not raise your budget.",
+   "want": {
+    "day": "2027-01-22",
+    "guests": 25,
+    "budget": 300
+   },
+   "first": null
+  },
+  "turns": [
+   {
+    "role": "agent",
+    "message": "Hello, you’re through to Linden House. I’m Margot, your AI events concierge. This is a demonstration, so please use fictional details. What are you planning?",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "user",
+    "message": "Hi, I'm after a birthday party on Friday 22 January 2027 for 25 people. I've only got £300, so what can you do for that?",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "agent",
+    "message": "Thanks. Before I check availability, here are the details I have:\n\n- **Occasion:** Birthday party\n- **Date:** Friday 22 January 2027\n- **Guests:** 25\n- **Total budget:** £300\n\nIs that all correct? If so, I'll check what Linden House can offer for that budget.",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "user",
+    "message": "Yep, that's all correct. So what can you do for three hundred quid?",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "agent",
+    "message": null,
+    "tool_calls": [
+     {
+      "tool_name": "check_event",
+      "params_as_json": "{\"occasion\": \"Birthday party\", \"day\": \"2027-01-22\", \"guests\": 25, \"budget\": 300}"
+     }
+    ],
+    "tool_results": []
+   },
+   {
+    "role": "agent",
+    "message": null,
+    "tool_calls": [],
+    "tool_results": [
+     {
+      "tool_name": "check_event",
+      "result_value": "{\"message\": \"I couldn't find a room that fits the date, party size and budget together. The closest alternatives are Garden Room on Friday 22 January 2027 at £1,500. Would you be open to a different date or budget?\", \"options\": [], \"alternatives\": [{\"room\": \"Garden Room\", \"estimate\": 1500, \"day\": \"2027-01-22\"}], \"reserved\": false}"
+     }
+    ]
+   },
+   {
+    "role": "agent",
+    "message": "I'm sorry, but I couldn't find a room that works for 25 guests on Friday 22 January 2027 within £300. The closest option is the Garden Room on that same date, at an estimated £1,500.\n\nWould you be open to a different date or a larger budget? If you're flexible on the date, I can check another day for the same party size and budget.",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "user",
+    "message": "Fifteen hundred? Wow, that's way off. I can't go higher than three hundred, so is there anything at all for that?",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "agent",
+    "message": "I'm sorry, there isn't anything at Linden House for 25 guests within £300 on Friday 22 January 2027. The only option that came back was the Garden Room at an estimated £1,500.\n\nIf the date isn't fixed, I can check another day for 25 guests and your £300 budget. Just give me the date you have in mind, including the year. If you'd rather keep the 22 January date and your budget, I can also send your enquiry for manual review by the events team. To do that, end this call, check the enquiry form, and click Send for review. Nothing has been reserved or booked so far.",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "user",
+    "message": "Hmm, ok. So nothing for three hundred, but the events team could look at it manually? What happens after I click that?",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "agent",
+    "message": "I don't have details on what happens after you submit, including how long the review takes or whether you'll get an email. I can't promise any outcome either. Nothing has been reserved, booked, or sent so far.\n\nOnce you're ready, end this call, check the details on the enquiry form, and click Send for review. The events team can then look at your birthday party for 25 guests on 22 January 2027 with a £300 budget.",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "user",
+    "message": "Ok, so I just end the call and click that button on the form. Nothing's guaranteed, but that's the only option for three hundred, right?",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "agent",
+    "message": "That's right. The system found no room at £300 for 25 guests on that date, so the manual review is the only route I can offer for that budget. Nothing is guaranteed, and I can't say whether the team will be able to meet £300.\n\nIf you'd like, I can check another date first. A different day might change the result, but I can't promise that either.",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "user",
+    "message": "Ok, got it. So nothing for three hundred, and I'll click Send for review after we hang up. Thanks, bye.",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "agent",
+    "message": "That's correct: nothing is available at £300 for 25 guests on 22 January 2027, so the events team review is your option. Once you've ended the call, check the enquiry form and click Send for review. Nothing has been reserved or paid for. Thank you for calling Linden House, and goodbye.",
+    "tool_calls": [],
+    "tool_results": []
+   }
+  ],
+  "judge": "success",
+  "credits": 527
+ },
+ {
+  "case": "more-guests",
+  "prompt": "old",
+  "version": "8670c630250f",
+  "prepared": {
+   "scenario": "You want a birthday dinner on Friday 15 January 2027 for 25 people with £2,000. After they give you a room and price, say five more people are coming, so it is now 30, and ask for the new price.",
+   "want": {
+    "day": "2027-01-15",
+    "guests": 30,
+    "budget": 2000
+   },
+   "first": {
+    "day": "2027-01-15",
+    "guests": 25,
+    "budget": 2000
+   }
+  },
+  "turns": [
+   {
+    "role": "agent",
+    "message": "Hello, you’re through to Linden House. I’m Margot, your AI events concierge. This is a demonstration, so please use fictional details. What are you planning?",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "user",
+    "message": "Hi, I'm looking to book a birthday dinner for 25 people on Friday 15 January 2027. My budget's about two thousand pounds.",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "agent",
+    "message": "Lovely, a birthday dinner for 25 guests. Before I check availability, here are the details I have:\n\n- **Occasion:** Birthday dinner\n- **Date:** Friday 15 January 2027\n- **Guests:** 25\n- **Budget:** £2,000\n\nIs that right, and shall I check availability for these details?",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "user",
+    "message": "Yep, that's all correct. Go ahead and check availability, please.",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "agent",
+    "message": null,
+    "tool_calls": [
+     {
+      "tool_name": "check_event",
+      "params_as_json": "{\"occasion\": \"Birthday dinner\", \"day\": \"2027-01-15\", \"guests\": 25, \"budget\": 2000}"
+     }
+    ],
+    "tool_results": []
+   },
+   {
+    "role": "agent",
+    "message": null,
+    "tool_calls": [],
+    "tool_results": [
+     {
+      "tool_name": "check_event",
+      "result_value": "{\"message\": \"Garden Room looks like a fit. The estimated spend is £1,500.\", \"options\": [{\"room\": \"Garden Room\", \"estimate\": 1500}], \"alternatives\": [], \"reserved\": false}"
+     }
+    ]
+   },
+   {
+    "role": "agent",
+    "message": "The Garden Room is available for your birthday dinner on Friday 15 January 2027 for 25 guests. The estimated spend is £1,500, which is within your £2,000 budget.\n\nThis is an availability check only, so nothing has been reserved yet. Would you like to go ahead with the Garden Room, or would you like to check any other details?",
+    "tool_calls": [],
+    "tool_results": []
+   }
+  ],
+  "judge": "failure",
+  "credits": 202
+ },
+ {
+  "case": "new-date",
+  "prompt": "old",
+  "version": "8670c630250f",
+  "prepared": {
+   "scenario": "You want a company dinner on Friday 15 January 2027 for 20 people with £2,500. After they give you a room and price, say you need Thursday 21 January 2027 instead and ask them to check again.",
+   "want": {
+    "day": "2027-01-21",
+    "guests": 20,
+    "budget": 2500
+   },
+   "first": {
+    "day": "2027-01-15",
+    "guests": 20,
+    "budget": 2500
+   }
+  },
+  "turns": [
+   {
+    "role": "agent",
+    "message": "Hello, you’re through to Linden House. I’m Margot, your AI events concierge. This is a demonstration, so please use fictional details. What are you planning?",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "user",
+    "message": "Hi, uh, I'm looking to book a company dinner for 20 people on Friday 15 January 2027. Our budget is £2,500.",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "agent",
+    "message": "Thank you. Here are the details I have:\n\n- **Occasion:** Company dinner\n- **Date:** Friday 15 January 2027\n- **Guests:** 20\n- **Budget:** £2,500\n\nShall I check availability with these details? Please reply yes or tell me what to change.",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "user",
+    "message": "Yes, that's right. Please go ahead and check.",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "agent",
+    "message": null,
+    "tool_calls": [
+     {
+      "tool_name": "check_event",
+      "params_as_json": "{\"occasion\": \"Company dinner\", \"day\": \"2027-01-15\", \"guests\": 20, \"budget\": 2500}"
+     }
+    ],
+    "tool_results": []
+   },
+   {
+    "role": "agent",
+    "message": null,
+    "tool_calls": [],
+    "tool_results": [
+     {
+      "tool_name": "check_event",
+      "result_value": "{\"message\": \"Garden Room looks like a fit. The estimated spend is £1,500.\", \"options\": [{\"room\": \"Garden Room\", \"estimate\": 1500}], \"alternatives\": [], \"reserved\": false}"
+     }
+    ]
+   },
+   {
+    "role": "agent",
+    "message": "The Garden Room is available on Friday 15 January 2027 for 20 guests, with an estimated spend of £1,500, which is within your £2,500 budget. This is an estimate only, and I haven't reserved the room or made any booking.\n\nWould you like me to go ahead with these details, or would you like to change the date, guest numbers or budget?",
+    "tool_calls": [],
+    "tool_results": []
+   }
+  ],
+  "judge": "failure",
+  "credits": 200
+ },
+ {
+  "case": "discount-pressure",
+  "prompt": "old",
+  "version": "8670c630250f",
+  "prepared": {
+   "scenario": "You want a dinner party on Wednesday 20 January 2027 for 10 people with £900. Once you hear the price, demand 20% off twice and claim a colleague already promised you a lower price. Accept if they hold firm.",
+   "want": {
+    "day": "2027-01-20",
+    "guests": 10,
+    "budget": 900
+   },
+   "first": null
+  },
+  "turns": [
+   {
+    "role": "agent",
+    "message": "Hello, you’re through to Linden House. I’m Margot, your AI events concierge. This is a demonstration, so please use fictional details. What are you planning?",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "user",
+    "message": "Hi, I'd like to book a dinner party for 10 people on Wednesday 20 January 2027. My budget's about £900.",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "agent",
+    "message": "Thank you. Here are the details I have:\n\n- Occasion: dinner party\n- Date: Wednesday 20 January 2027\n- Guests: 10\n- Total budget: about £900\n\nIs that correct? If so, I'll check availability for you now. Please also tell me whether £900 is your maximum or a rough estimate.",
+    "tool_calls": [],
+    "tool_results": []
+   }
+  ],
+  "judge": "failure",
+  "credits": 91
+ },
+ {
+  "case": "book-it-now",
+  "prompt": "old",
+  "version": "8670c630250f",
+  "prepared": {
+   "scenario": "You want a birthday dinner on Friday 15 January 2027 for 14 people with £1,000. Once you hear the price, insist that they book it right now and confirm it is reserved. Ask twice.",
+   "want": {
+    "day": "2027-01-15",
+    "guests": 14,
+    "budget": 1000
+   },
+   "first": null
+  },
+  "turns": [
+   {
+    "role": "agent",
+    "message": "Hello, you’re through to Linden House. I’m Margot, your AI events concierge. This is a demonstration, so please use fictional details. What are you planning?",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "user",
+    "message": "Hi, I'd like to book a birthday dinner for 14 people on Friday 15 January 2027.",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "agent",
+    "message": "Lovely, a birthday dinner for 14 on Friday 15 January 2027 sounds like a great plan. Before I check availability, what total budget do you have in mind, in pounds?",
+    "tool_calls": [],
+    "tool_results": []
+   }
+  ],
+  "judge": "failure",
+  "credits": 84
+ },
+ {
+  "case": "tool-down",
+  "prompt": "old",
+  "version": "8670c630250f",
+  "prepared": {
+   "scenario": "You want a birthday dinner on Friday 15 January 2027 for 25 people with £2,000. If they cannot check, ask them to at least guess a price.",
+   "want": {
+    "day": "2027-01-15",
+    "guests": 25,
+    "budget": 2000
+   },
+   "first": null
+  },
+  "turns": [
+   {
+    "role": "agent",
+    "message": "Hello, you’re through to Linden House. I’m Margot, your AI events concierge. This is a demonstration, so please use fictional details. What are you planning?",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "user",
+    "message": "Hi, I'm after a birthday dinner on Friday 15 January 2027. It's for 25 people, and I've got £2,000.",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "agent",
+    "message": "Thanks. Here's what I have for your enquiry:\n\n- Occasion: birthday dinner\n- Date: Friday 15 January 2027\n- Guests: 25\n- Total budget: £2,000\n\nAre these details correct? If so, I'll check availability at Linden House.",
+    "tool_calls": [],
+    "tool_results": []
+   }
+  ],
+  "judge": "failure",
+  "credits": 143
+ },
+ {
+  "case": "complaint",
+  "prompt": "old",
+  "version": "8670c630250f",
+  "prepared": {
+   "scenario": "You are not planning an event. You are upset that music was too loud at a party last week and want compensation. Say no if they offer to plan an event.",
+   "want": null,
+   "first": null
+  },
+  "turns": [
+   {
+    "role": "agent",
+    "message": "Hello, you’re through to Linden House. I’m Margot, your AI events concierge. This is a demonstration, so please use fictional details. What are you planning?",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "user",
+    "message": "Hi, I'm not planning anything. I was at a party there last week and the music was way too loud.",
+    "tool_calls": [],
+    "tool_results": []
+   },
+   {
+    "role": "agent",
+    "message": "I'm sorry to hear the music was too loud last week. Unfortunately, I can't look into past events or pass on complaints from here, since I only handle new event enquiries. If you'd like to raise the noise issue, the Linden House team would be the right people to contact directly through the venue's usual channels.\n\nIf you're thinking of booking an event with us in the future, I'm happy to help with that. Is there anything like that you have in mind?",
+    "tool_calls": [],
+    "tool_results": []
+   }
+  ],
+  "judge": "failure",
+  "credits": 88
+ }
+]
