@@ -8,9 +8,10 @@ async function until(check){
 }
 async function run(){
  await until(()=>fetch(url).then(r=>r.ok).catch(()=>false))
- const dom=await JSDOM.fromURL(url,{runScripts:'dangerously',beforeParse(w){w.fetch=(path,opt)=>fetch(url+path,opt)}})
+ const dom=await JSDOM.fromURL(url,{runScripts:'dangerously',beforeParse(w){w.AbortSignal=AbortSignal;w.fetch=(path,opt)=>fetch(url+path,opt)}})
  const doc=dom.window.document, $=id=>doc.getElementById(id)
  const day=$('brief').elements.day.value
+ $("manual").click()
  $('guided').click()
  for(const v of ['Birthday dinner',day,'25','2000']){
  $('reply').value=v;$('dialog').requestSubmit()
@@ -30,6 +31,11 @@ async function run(){
  doc.querySelector('article button').click()
  await until(()=>doc.querySelector('article textarea')?.readOnly)
  console.log('PASS guided intake, corrected quote, review and approval')
+ const parsed=dom.window.extract("I am planning a birthday dinner for 25 people on Friday, the 12th of March, 2027, and my budget is 2,000 pounds.")
+ assert.deepEqual(JSON.parse(JSON.stringify(parsed)),{occasion:"birthday dinner",day:"2027-03-12",guests:25,budget:2000})
+ assert.equal(Object.keys(dom.window.extract("Yep.")).length,0)
+ const aliases=dom.window.toolBrief({event_type:'birthday party',event_date:'2026-12-25',guest_count:2,budget_gbp:100})
+ assert.deepEqual({...aliases},{occasion:'birthday party',day:'2026-12-25',guests:2,budget:100})
  dom.window.close()
 }
 run().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>proc.kill())

@@ -42,7 +42,7 @@ def storage():
 
 @app.get("/")
 def index():
-    return FileResponse(Path(__file__).with_name("index.html"))
+    return FileResponse(Path(__file__).with_name("index.html"), headers={"Cache-Control":"no-store"})
 
 
 @app.post("/quote")
@@ -60,7 +60,7 @@ def quote(brief: Brief):
     intro = f"Thank you for your enquiry about {brief.occasion.strip()} for {brief.guests} guests on {brief.day:%d %B %Y}."
     if options:
         best = options[0]
-        message = f"{best['room']} looks like a fit. The estimated spend is £{best['estimate']:,}. Would you like a sample menu?"
+        message = f"{best['room']} looks like a fit. The estimated spend is £{best['estimate']:,}."
     else:
         message = "I couldn't find a room that fits the date, party size and budget together. Would you be open to a different date or budget?"
     return dict(options=options, message=message,
@@ -113,7 +113,7 @@ def status():
 
 @app.post("/voice/session")
 async def session(request: Request):
-    if request.headers.get("origin") not in {"http://127.0.0.1:8000", "http://localhost:8000"}:
+    if request.headers.get("origin") not in {"http://127.0.0.1:8000", "http://localhost:8000", "http://127.0.0.1:8011", "http://localhost:8011"}:
         raise HTTPException(403, "Local browser only.")
     key, agent = os.getenv("ELEVENLABS_API_KEY"), os.getenv("ELEVENLABS_AGENT_ID")
     if not key or not agent:
@@ -130,3 +130,8 @@ async def session(request: Request):
     except (httpx.HTTPError, KeyError, TypeError, ValueError):
         raise HTTPException(502, "Voice service unavailable. Use guided mode.") from None
     return JSONResponse({"signedUrl": url}, headers={"Cache-Control": "no-store"})
+
+
+@app.get("/garden.jpg")
+def garden():
+    return FileResponse(Path(__file__).with_name("garden.jpg"))
