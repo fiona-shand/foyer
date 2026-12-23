@@ -20,5 +20,5 @@
     {"name": "The Rooftop", "capacity": 120, "minimum": 7500}
   ],
   "sample": {"occasion": "Engagement party", "guests": 25, "budget": 4000},
-  "theme": {"background": "juniper-yard.svg", "accent": "#ffb86b", "ink": "#2b1d3a"}
+  "theme": {"background": "juniper-yard.jpg", "accent": "#ffb86b", "ink": "#2b1d3a"}
 }

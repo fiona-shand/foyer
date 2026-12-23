@@ -15,7 +15,7 @@ The same code runs two very different venues. Everything that differs is in thei
 
 | | Linden House, London | Juniper Yard, Brooklyn |
 |---|---|---|
-| | ![Linden House home page](docs/home.jpg) | ![Juniper Yard home page with a rooftop skyline](docs/juniper-home.jpg) |
+| | ![Linden House home page](docs/home.jpg) | ![Juniper Yard home page over a planted roof terrace](docs/juniper-home.jpg) |
 | Concierge | Margot, polished and unhurried | Iris, upbeat and quick |
 | Pricing | £55 a guest or room minimum | $95 a guest or room minimum, plus 20% service |
 | Rules | Closed Sundays | Closed Mondays and holidays, 3 days' notice |

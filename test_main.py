@@ -105,7 +105,7 @@ class SecondVenueTests(unittest.TestCase):
         self.assertIn("Juniper Yard", page)
         self.assertNotIn("Linden", page)
         self.assertNotIn("Margot", page)
-        self.assertEqual(self.client.get("/background").headers["content-type"], "image/svg+xml")
+        self.assertEqual(self.client.get("/background").headers["content-type"], "image/jpeg")
         self.assertEqual(main.database(), "foyer-juniper-yard.db")
 
 
