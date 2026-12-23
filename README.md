@@ -49,6 +49,17 @@ python -m uvicorn main:app
 
 Open http://127.0.0.1:8000. The [setup guide](SETUP.md) covers voice, adding venues and troubleshooting.
 
+## How I built this
+
+The main choices, and why:
+
+- **Code sets the prices, not the AI.** A concierge that makes up a price costs a venue money, so rooms and prices come from tested Python.
+- **A person approves every reply.** Foyer drafts; it can't book a room or send an email.
+- **Venue differences live in config.** A second, very different venue tests that a new customer doesn't need new code.
+- **A real failure became the first test.** On one call the concierge promised to check a date and never did. [The evaluations](EVALUATIONS.md) start from that call.
+
+Built with Claude Code.
+
 ## What it is not yet
 
 This is a single-user prototype with fictional venues and a simulated calendar. Keep it on localhost and use made-up details: the staff page has no login. Foyer stores enquiries and drafts in a local SQLite file per venue, not recordings or transcripts. During a voice call, audio goes to ElevenLabs under the agent's own retention settings.
