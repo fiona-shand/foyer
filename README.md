@@ -2,6 +2,15 @@
 
 A voice concierge prototype for private event enquiries. Try a fictional London venue, get a price based on party size and availability, then review the proposed reply as a member of staff.
 
+![Foyer home page with a Talk to Margot button over a garden view of Linden House](docs/home.jpg)
+
+| Talk it through | Get alternatives | Keep a person in charge |
+|---|---|---|
+| ![Voice call screen showing The Library at an estimated £750, with the transcript](docs/call.jpg) | ![Enquiry form offering three close alternatives when nothing fits](docs/alternatives.jpg) | ![Staff review screen with an editable draft reply and approve and decline buttons](docs/review.jpg) |
+| Margot checks rooms and prices during the call. | When nothing fits, Foyer suggests nearby dates and prices. | Staff edit, approve or decline every draft. |
+
+<sub>Fictional venue and data. The call screenshot uses a scripted conversation.</sub>
+
 ## Run locally
 
 Python 3.12, no API keys. From the directory containing this README, on macOS or Linux:
