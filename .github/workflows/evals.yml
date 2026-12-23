@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       size:
-        description: trial makes one call and shows the cost. full makes 50 and saves the results.
+        description: trial makes 1 call and shows the cost. current makes 26 with the current prompt. full makes 51, adding the original prompt.
         type: choice
-        options: [trial, full]
+        options: [trial, current, full]
         default: trial
 permissions:
   contents: write
@@ -35,8 +35,11 @@ jobs:
       - name: All calls
         if: inputs.size == 'full'
         run: python -m evals.run --yes
+      - name: Current prompt only
+        if: inputs.size == 'current'
+        run: python -m evals.run --new --yes
       - name: Save the results
-        if: inputs.size == 'full'
+        if: inputs.size != 'trial'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
