@@ -84,5 +84,3 @@ The first command only reports what is wrong. The second lists its changes and a
 
 This covers common phrases, not everything. Check all details before submission. With no budget, Foyer quotes the lowest price, and a budget is still needed before sending for review. When nothing fits, the reply offers up to three close alternatives. No external calendars are queried.
 
-## Foyer 3.2 on macOS
-Use bash start.sh from this release folder to serve on http://127.0.0.1:8011 using the previous Downloads/foyer virtual environment if available. This separate copy uses its own local demo database. The tool also accepts event_type, event_date, guest_count and budget_gbp as aliases. Literal tool markup in agent speech is never executed.
