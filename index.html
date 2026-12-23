@@ -1,0 +1,155 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Foyer · Event enquiries</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;width:min(94%,990px);background:#f8f6ef;color:#283d34;font:16px/1.5 Arial,sans-serif}
+nav,.line{display:flex;align-items:center;gap:12px;flex-wrap:wrap}nav{padding:22px 0;border-bottom:1px solid #d5d7cb}b{margin-right:auto;font:italic 40px Georgia;letter-spacing:-2px}
+h1,h2{font:normal clamp(40px,6vw,68px)/1 Georgia;letter-spacing:-.05em;margin:42px 0 18px}h2{font-size:32px;margin:10px 0}
+main{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin:28px 0}
+form,article,aside{background:white;padding:clamp(17px,3vw,36px);border-radius:16px}aside{background:#e4eadf}
+input,textarea,button{font:inherit;padding:11px 14px;border:1px solid #cdd3cb;border-radius:8px;color:inherit;background:white}button{cursor:pointer;border-radius:30px;padding:10px 18px}button:hover{border-color:#234d3b}.dark{background:#234d3b;color:white}input,textarea{display:block;width:100%;margin:5px 0 18px}textarea{min-height:230px}label,small{font-size:14px}article{margin:20px 0}#notice{color:#8a3617}footer{padding:15px 0 35px;color:#636b60}#answer{font:25px/1.35 Georgia}button:disabled{opacity:.55;cursor:default}
+@media(max-width:710px){main{grid-template-columns:1fr}nav{gap:6px}button{padding:9px 12px}}
+</style>
+<nav><b>foyer.</b><button onclick="showForm()">Enquiry</button><button id="reviewBtn" onclick="review()">Staff review</button></nav>
+<div id="notice" role="status"></div>
+<section id="guest"><h1>What are you planning?</h1>Private events at Linden House · London · Fictional venue
+<div class="line" style="margin:18px 0 8px"><button class="dark" id="guided">Start guided enquiry</button><button hidden id="live">Start live call</button></div>
+<small id="config">Live voice is off. Use guided mode or the form below.</small>
+<div id="log" style="max-height:155px;overflow:auto" aria-live="polite"></div>
+<form id="dialog" hidden><label><span id="prompt"></span><input id="reply" required></label><div class="line"><button class="dark">Continue</button><button type="button" id="dictate">Dictate</button><button type="button" id="cancel">Use form</button></div><small>Dictation may send speech to your browser’s provider. Enter dates manually.</small></form>
+<main><form id="brief">
+<label>Occasion<input name="occasion" required maxlength="80" value="Birthday dinner"></label>
+<label>Event date<input type="date" required name="day"></label>
+<label>Guests<input type="number" required name="guests" min="1" max="10000" value="25"></label>
+<label>Total budget (£)<input type="number" required name="budget" min="0" max="10000000" value="2000"></label>
+<div class="line"><button class="dark">Find a room</button></div></form><aside><small>VENUE DESK</small><p id="answer" aria-live="polite">Check the sample calendar and estimated spend before sending your enquiry for review.</p>
+<div class="line"><button hidden id="send" class="dark">Send for review</button><button hidden id="hear">Listen</button></div>
+<p><small>£55 per guest or the room minimum, whichever is higher. Closed Sundays. The Garden Room is reserved on Saturdays.</small></p></aside></main></section>
+<section id="staff" hidden><h1>Enquiry review</h1>Review the draft before approving or declining. Nothing is emailed.<div id="rows"></div></section>
+<footer>Local sandbox · Use sample details only · No live bookings or emails</footer>
+<script>
+const el=id=>document.getElementById(id),form=el('brief'),fields=form.elements
+let d=new Date();d.setDate(d.getDate()+14+(5-d.getDay()+7)%7)
+fields.day.value=[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')
+const brief=()=>({occasion:fields.occasion.value.trim(),day:fields.day.value,guests:+fields.guests.value,budget:+fields.budget.value})
+function info(msg){el('notice').textContent=msg}
+async function api(path,body,method='POST'){
+ const result=await fetch(path,body?{method,headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})
+ const data=await result.json()
+ if(!result.ok)throw Error(typeof data.detail==='string'?data.detail:'Check your enquiry details.')
+ return data
+}
+function reset(){el('send').hidden=el('hear').hidden=true;el('answer').textContent='Check availability for your updated details.'}
+form.oninput=()=>{reset();el('dialog').hidden=true}
+form.onsubmit=async event=>{
+ event.preventDefault();el("dialog").hidden=true;reset();info('')
+ const data=brief()
+ try{const q=await api('/quote',data);if(JSON.stringify(data)!==JSON.stringify(brief()))return
+ el('answer').textContent=q.message;el('send').hidden=false;el('hear').hidden=!window.speechSynthesis
+ }catch(e){info(e.message)}
+}
+el('hear').onclick=()=>{speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(el('answer').textContent))}
+el('send').onclick=async function(){
+ this.disabled=true
+ try{const lead=await api('/leads',brief());this.hidden=true;info('Enquiry #'+lead.id+' saved. Open Staff review to see the draft.')}
+ catch(e){info(e.message)}finally{this.disabled=false}
+}
+function showForm(){el('guest').hidden=false;el('staff').hidden=true;info('')}
+async function review(){
+ el('guest').hidden=true;el('staff').hidden=false;info('');const rows=el('rows');rows.replaceChildren()
+ try{const leads=await api('/leads')
+ if(!leads.length)rows.textContent='No enquiries yet.'
+ for(const lead of leads){
+ const a=document.createElement('article')
+ a.innerHTML='<small></small><h2></h2><textarea aria-label="Email draft" maxlength="2500"></textarea><div class="line"></div>'
+ a.querySelector('small').textContent='#'+lead.id+' · '+lead.day+' · '+lead.guests+' guests · £'+lead.budget+' · '+lead.status
+ a.querySelector('h2').textContent=lead.occasion
+ const draft=a.querySelector('textarea');draft.value=lead.draft;draft.readOnly=lead.status!=='pending'
+ if(!draft.readOnly)for(const status of ['approved','declined']){
+ const btn=document.createElement('button');btn.textContent=status==='approved'?'Approve draft':'Decline';btn.onclick=async()=>{
+ try{await api('/leads/'+lead.id,{status,draft:draft.value},'PATCH');await review()}catch(e){info(e.message)}}
+ a.querySelector('div').append(btn)}
+ rows.append(a)}
+ }catch(e){info(e.message)}
+}
+const questions=[
+ ['occasion','What are you planning?','Birthday dinner'],
+ ['day','Which date would you like?','YYYY-MM-DD'],
+ ['guests','How many people will attend?','25'],
+ ['budget','What’s your total budget in pounds?','2000']
+]
+let step=0,live=null,version=0
+function say(name,msg){
+ const line=document.createElement('p')
+ line.textContent=name+' · '+msg;el('log').append(line);el('log').scrollTop=el('log').scrollHeight
+}
+function ask(){
+ const [key,text,hint]=questions[step]
+ el('prompt').textContent=text
+ const input=el('reply');input.type=fields[key].type;input.placeholder=hint;input.value=''
+ if(input.type==='number')input.min=fields[key].min
+ else input.removeAttribute('min')
+ el('dictate').hidden=key==='day'
+ input.focus()
+}
+el('guided').onclick=()=>{
+ step=0;reset();info('');el('log').replaceChildren()
+ for(const [key] of questions)fields[key].value=''
+ el('dialog').hidden=false;ask()
+}
+el('cancel').onclick=()=>{el('dialog').hidden=true;info('Edit the details below.')}
+el('dialog').onsubmit=e=>{
+ e.preventDefault()
+ const [key,text]=questions[step],value=el('reply').value.trim()
+ fields[key].value=value
+ if(!value||!fields[key].checkValidity()){info('Please check your answer.');return}
+ info('');say('Foyer',text);say('You',value)
+ if(++step<questions.length)ask()
+ else{el('dialog').hidden=true;form.requestSubmit()}
+}
+el('dictate').onclick=()=>{
+ const Speech=window.SpeechRecognition||window.webkitSpeechRecognition
+ if(!Speech)return info('Speech unavailable. Type your answer.')
+ const rec=new Speech(),at=step;rec.lang='en-GB'
+ rec.onresult=e=>{
+ if(at!==step||el('dialog').hidden)return
+ const t=e.results[0][0].transcript
+ el('reply').value=at===0?t:t.replace(/,/g,'').match(/\d+/)?.[0]||''
+ info('Heard “'+t+'”. Verify the answer before continuing.')}
+ rec.onerror=()=>info('Please type your answer instead.')
+ rec.start();info('Listening…')
+}
+function lock(active){
+ for(const field of [...form.elements,el('guided'),el('reviewBtn')])field.disabled=active
+ el('send').disabled=active;el('hear').disabled=active
+ el('live').textContent=active?'End call':'Start live call'
+}
+function finish(){version++;live=null;lock(false);el('live').disabled=false;info('Call ended. Verify all fields before sending for review.')}
+api('/voice/status').then(s=>{if(s.ready){el('live').hidden=false;el('config').textContent='Live calls transmit audio to ElevenLabs and may incur usage charges.'}}).catch(()=>{})
+el('live').onclick=async()=>{
+ if(live){const old=live;finish();await old.endSession();return}
+ const id=++version
+ lock(true);el('live').disabled=true;el('dialog').hidden=true;el('log').replaceChildren();reset()
+ for(const [key] of questions)fields[key].value=''
+ info('Connecting to ElevenLabs…')
+ let seq=0
+ try{
+ const {connect}=await import('/voice-client.js')
+ const call=await connect({
+ say:(who,t)=>{if(version===id)say(who,t)},
+ close:()=>{if(version===id)finish()},
+ check:async args=>{
+ const n=++seq
+ if(id!==version)return 'Call ended.'
+ reset()
+ try{
+ const q=await api('/quote',args)
+ if(n!==seq||id!==version)return 'Outdated quote.'
+ for(const [key] of questions)fields[key].value=args[key]
+ el('answer').textContent=q.message;el('send').hidden=false
+ return JSON.stringify({message:q.message,options:q.options,reserved:false})
+ }catch{return 'Cannot quote. Verify the event date, guest count and total budget.'}
+ }})
+ if(version!==id){await call.endSession();return}
+ live=call;el('live').disabled=false;info('On air. End the call before submitting your enquiry.')
+ }catch{if(version===id){finish();info('Could not connect. Check microphone and agent settings or use guided mode.')}}
+}
+</script></html>
