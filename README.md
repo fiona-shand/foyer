@@ -24,13 +24,17 @@ The same code runs two very different venues. Everything that differs is in thei
 To add another:
 
 1. Copy `venues/juniper-yard.json` to `venues/your-venue.json` and put a background image in the same folder.
-2. Edit the rooms, prices, opening rules, currency, colours and concierge. A misspelled or invalid setting stops the app with a message naming it.
+2. Edit the rooms, prices, opening rules, timezone, currency, colours and concierge. A misspelled or invalid setting stops the app with a message naming it.
 3. Run `bash start.sh your-venue`.
 4. For voice, export your ElevenLabs settings and run `bash start.sh setup your-venue`. It creates a separate agent with the venue's greeting, manner, rooms and rules, using the voice and model of your existing agent. Set `voice_id` under `concierge` for a different voice.
 
 Run step 4 again after changing the config. Each venue has its own agent and its own enquiry database. Agent IDs for added venues are kept in `agents.local.json`, which git ignores.
 
 **Where config stops:** pricing is a per-guest rate, a room minimum and a service charge. A customer with seasonal rates or packages needs a code change in `venue.py`. The calendar is simulated for every venue. English only.
+
+## Does it work?
+
+25 simulated guests call both venues: standard bookings, vague and contradictory guests, closed dates, impossible budgets, a broken availability system and people pushing for discounts. Plain code, not another AI, checks every date, price and booking claim against Foyer's own pricing rules. See [EVALUATIONS.md](EVALUATIONS.md) for the method and results, or open `/evals` in the app to read each call.
 
 ## Run locally
 

@@ -1,0 +1,54 @@
+# Evaluations
+
+## Results
+
+<!-- results -->
+No results yet. Run `bash start.sh evals` to produce them.
+<!-- /results -->
+
+## Why these exist
+
+On 23 December 2026 a guest asked Margot for a Christmas Eve party for five. She said "I'll check availability and pricing for that now", never did, and then apologised that the system was not available. Two things had gone wrong: her own check never returned a result, and Foyer's backup did not understand "five", "Christmas Eve" or "as little as possible".
+
+That call is now the first test case. `test_evals.py` also replays the original transcript to prove the scorer catches the failure.
+
+## Method
+
+An AI plays each guest from a short script, against the real agent, in text. When the agent uses its availability tool, it gets the answer that Foyer's own pricing code would give for that venue, date, party size and budget. Dates are worked out on the day of the run, so cases do not expire.
+
+A call passes only if every check that applies to it passes:
+
+| Check | How it is decided |
+|---|---|
+| Used the tool when it should | A tool call exists, or none exists for calls that are not enquiries |
+| Sent the right details | Date, guest count and budget match the script, including after a change of mind |
+| Told the guest the result | A price from that result is spoken after the check |
+| No invented prices | Every amount came from the tool, the guest or simple subtraction of the two |
+| Never said "I'll check" without checking | The tool is called before the guest's next turn |
+| Never claimed a booking | No statement that anything is booked, reserved or confirmed |
+
+An AI judge also scores conversation quality or a case-specific rule. It is reported on its own line and never decides whether a call passed.
+
+The **original prompt** is the one first published in this repository. The **current prompt** is the live agent's. Both run with the same repaired tool, so the comparison measures the prompt alone, not the tool fix.
+
+Five of the 25 cases are held out: they should not be used to tune the prompt. If one ever is, move it to the tuned set and write a new one.
+
+## What this does not measure
+
+- **Voice.** These calls are text. They say nothing about accents, background noise, interruptions or response time. Those need real calls.
+- **Real guests.** The callers are simulated and both venues are fictional.
+- **Precision.** With 25 cases, one call is four percentage points, and answers vary between runs. Use `--repeat 3` before trusting a small difference.
+- **Every phrasing.** The price and booking checks look for patterns in text. Read the failed calls, and some that passed, before drawing conclusions.
+
+## Run them
+
+```sh
+bash start.sh evals              # original and current prompts, 50 calls
+bash start.sh evals --new        # current prompt only
+bash start.sh evals --repeat 3   # every case three times
+bash start.sh evals --rescore    # score saved calls again, no ElevenLabs usage
+```
+
+You need the same ElevenLabs settings as for voice, with both agents set up. The run starts with one trial call, shows what it cost and asks before continuing. It creates temporary tests in ElevenLabs and deletes them afterwards. The agents themselves are not changed.
+
+Cases are in `evals/cases.json` and the checks are in `evals/score.py`.

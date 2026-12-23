@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Foyer · Evaluations</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#182840;--quiet:#5b6678;--line:#1828401f;--good:#2e6b4a;--bad:#953f36}
+body{margin:0;font:16px/1.5 "Helvetica Neue",Arial,sans-serif;color:var(--ink);background:#fffdf7}
+main{max-width:1040px;margin:auto;padding:32px 20px 80px}
+h1,h2,.big{font-family:"Times New Roman",serif;font-weight:400;letter-spacing:-1px;line-height:1.1}
+h1{font-size:46px;margin:28px 0 10px}h2{font-size:30px;margin:48px 0 14px}
+p{max-width:68ch}a{color:inherit;text-underline-offset:4px}.quiet{color:var(--quiet);font-size:14px}
+.scores{display:flex;flex-wrap:wrap;gap:20px 64px;margin:30px 0}
+.big{font-size:64px;display:block}.big small{font-size:28px;color:var(--quiet)}
+table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:10px 14px 10px 0;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--quiet);font-weight:500}td:not(:first-child){white-space:nowrap;font-variant-numeric:tabular-nums}
+.filters{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:8px}
+select{font:inherit;font-size:14px;color:inherit;padding:9px 12px;border:1px solid #18284050;border-radius:4px;background:white}
+details{border-bottom:1px solid var(--line)}summary{cursor:pointer;padding:14px 0;display:grid;grid-template-columns:76px 1fr auto;gap:12px;list-style:none}
+summary::-webkit-details-marker{display:none}summary:hover{background:#1828400a}
+.pass{color:var(--good);font-weight:600}.fail{color:var(--bad);font-weight:600}
+.call{padding:4px 0 24px 88px}.call p{margin:8px 0;overflow-wrap:anywhere}.who{font-weight:600}
+.tool{font:13px/1.5 ui-monospace,Menlo,monospace;color:var(--quiet)}
+@media(max-width:600px){.call{padding-left:0}h1{font-size:36px}.big{font-size:48px}summary{grid-template-columns:60px 1fr}summary .quiet{grid-column:2}}
+</style></head><body><main>
+<a href="/">← Foyer</a>
+<h1>How the concierge performs</h1>
+<p id="intro"></p><div id="page"></div>
+</main><script>
+const results=__RESULTS__
+const el=(tag,text,cls)=>{const node=document.createElement(tag);if(text!=null)node.textContent=text;if(cls)node.className=cls;return node}
+const page=document.getElementById('page'),intro=document.getElementById('intro')
+const names={old:'Original prompt',new:'Current prompt'}
+if(!results){
+ intro.textContent='No results yet. In Terminal, run “bash start.sh evals” to have 25 simulated guests call both venues, then reload this page.'
+}else{
+ const prompts=Object.keys(results.summary),rate=r=>r[1]?r[0]+' of '+r[1]:'–'
+ intro.textContent='Simulated guests called both venues in text. Code checked every date, price and booking claim against the venue’s own rules. A call passes only if every check passes.'
+ page.append(el('p','Last run '+new Date(results.when).toLocaleDateString(undefined,{day:'numeric',month:'long',year:'numeric'})+'. Fictional venues and simulated guests. Voice quality and response time are not measured here.','quiet'))
+ const scores=el('div',null,'scores')
+ for(const p of prompts){const box=el('div'),big=el('span',results.summary[p].passed[0],'big');big.append(el('small',' of '+results.summary[p].passed[1]));box.append(big,el('span',names[p]+', calls passed'));scores.append(box)}
+ page.append(scores,el('h2','Check by check'))
+ const table=el('table'),head=el('tr');head.append(el('th','Check'),...prompts.map(p=>el('th',names[p])));table.append(head)
+ const line=(label,pick)=>{const tr=el('tr');tr.append(el('td',label),...prompts.map(p=>el('td',rate(pick(results.summary[p])))));table.append(tr)}
+ for(const [key,label] of Object.entries(results.labels))line(label,s=>s.checks[key])
+ line('Held-out cases, never used for tuning',s=>s.held_out)
+ line('Conversation quality, scored by an AI judge and not counted above',s=>s.judge)
+ page.append(table)
+ const missing=prompts.reduce((n,p)=>n+results.summary[p].not_run,0)
+ if(missing)page.append(el('p',missing+' calls did not complete and are not counted.','quiet'))
+ page.append(el('h2','Read the calls'))
+ const filters=el('div',null,'filters'),list=el('div')
+ const pick=(label,options)=>{const s=el('select');s.setAttribute('aria-label',label);for(const [v,t] of options){const o=el('option',t);o.value=v;s.append(o)}s.onchange=draw;filters.append(s);return s}
+ const prompt=pick('Prompt',prompts.map(p=>[p,names[p]]).reverse()),state=pick('Result',[['','All results'],['fail','Failed'],['pass','Passed']])
+ const category=pick('Category',[['','All categories'],...[...new Set(results.rows.map(r=>r.category))].map(c=>[c,c])])
+ page.append(filters,list)
+ function draw(){
+  list.replaceChildren()
+  const rows=results.rows.filter(r=>r.ran&&r.prompt===prompt.value&&(!state.value||r.passed===(state.value==='pass'))&&(!category.value||r.category===category.value)).sort((a,b)=>a.passed-b.passed)
+  if(!rows.length)list.append(el('p','No calls match.'))
+  for(const r of rows){
+   const d=el('details'),s=el('summary'),body=el('div',null,'call')
+   s.append(el('span',r.passed?'Passed':'Failed',r.passed?'pass':'fail'),el('span',r.case.replaceAll('-',' ')),el('span',r.category,'quiet'))
+   if(r.note)body.append(el('p',r.note))
+   body.append(el('p','Guest’s script: '+r.prepared.scenario,'quiet'))
+   for(const [key,c] of Object.entries(r.checks))if(!c.ok){const p=el('p');p.append(el('span',results.labels[key]+': ','fail'),c.why);body.append(p)}
+   for(const t of r.turns){
+    if(t.message){const p=el('p');p.append(el('span',t.role==='user'?'Guest: ':'Concierge: ','who'),t.message);body.append(p)}
+    for(const c of t.tool_calls||[])body.append(el('p','→ '+c.tool_name+' '+c.params_as_json,'tool'))
+    for(const c of t.tool_results||[])body.append(el('p','← '+c.result_value,'tool'))
+   }
+   d.append(s,body);list.append(d)
+  }
+ }
+ draw()
+}
+</script></body></html>

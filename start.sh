@@ -1,10 +1,14 @@
 #!/bin/bash
 # bash start.sh [venue]                  run a venue (default: linden-house)
+# bash start.sh evals [--new]            test both agents with simulated guests
 # bash start.sh setup [venue] [--check]  create or update its ElevenLabs agent
 set -eu
 cd "$(dirname "$0")"
 command=serve
-case "${1:-}" in setup|repair) command=setup; shift;; esac
+case "${1:-}" in
+  setup|repair) command=setup; shift;;
+  evals) command=evals; shift;;
+esac
 python="$HOME/Downloads/foyer/.venv/bin/python"
 if [ ! -x "$python" ]; then
   python="$PWD/.venv/bin/python"
@@ -15,6 +19,9 @@ if [ ! -x "$python" ]; then
 fi
 if [ "$command" = setup ]; then
   exec "$python" setup_agent.py "$@"
+fi
+if [ "$command" = evals ]; then
+  exec "$python" -m evals.run "$@"
 fi
 export FOYER_VENUE="${1:-linden-house}"
 "$python" -c 'import venue; v = venue.load(); print(f"{v.name} · http://127.0.0.1:8011")'

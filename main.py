@@ -60,6 +60,14 @@ def index():
     return HTMLResponse(page.replace("__VENUE__", config), headers={"Cache-Control": "no-store"})
 
 
+@app.get("/evals")
+def evals():
+    page = Path(__file__).with_name("evals.html").read_text(encoding="utf-8")
+    results = Path(__file__).parent / "evals" / "results.json"
+    data = results.read_text(encoding="utf-8") if results.exists() else "null"
+    return HTMLResponse(page.replace("__RESULTS__", data.replace("<", "\\u003c")), headers={"Cache-Control": "no-store"})
+
+
 @app.get("/background")
 def background():
     return FileResponse(venue.FOLDER / VENUE.theme.background, headers={"Cache-Control": "no-cache"})
@@ -72,7 +80,7 @@ def closest(brief: Enquiry):
     found = [option | {"day": brief.day.isoformat()} for option in VENUE.available(brief.day, brief.guests)][:1]
     for gap in range(1, 15):
         for ordinal in (brief.day.toordinal() - gap, brief.day.toordinal() + gap):
-            if not date.today().toordinal() <= ordinal <= date.max.toordinal():
+            if not VENUE.today().toordinal() <= ordinal <= date.max.toordinal():
                 continue
             day = date.fromordinal(ordinal)
             match = next(filter(fits, VENUE.available(day, brief.guests)), None)
@@ -83,7 +91,7 @@ def closest(brief: Enquiry):
 
 @app.post("/quote")
 def quote(brief: Enquiry):
-    if brief.day < date.today():
+    if brief.day < VENUE.today():
         raise HTTPException(422, "Please choose today or a later date.")
     options = [option for option in VENUE.available(brief.day, brief.guests)
                if brief.budget is None or option["estimate"] <= brief.budget]

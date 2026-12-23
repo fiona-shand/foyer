@@ -14,6 +14,7 @@ async function run(){
  assert.match(doc.getElementById('help').textContent,/Iris.*dollars/s)
  const reads=(text,want)=>assert.deepEqual(JSON.parse(JSON.stringify(dom.window.extract(text,new Date(2026,11,23)))),want,text)
  reads("A holiday party for thirty people on January 8th, budget is five thousand dollars",{day:"2027-01-08",occasion:"holiday party",guests:30,budget:5000})
+ reads("My budget is two thousand, five hundred dollars",{budget:2500})
  reads("Christmas Day 2026, about $2,027",{day:"2026-12-25",budget:2027})
  $('manual').click()
  const fields=$('brief').elements,friday=new Date();friday.setDate(friday.getDate()+21+(5-friday.getDay()+7)%7)

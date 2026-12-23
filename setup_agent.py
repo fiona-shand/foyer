@@ -16,6 +16,8 @@ import venue as venues
 
 BASE = "https://api.elevenlabs.io/v1/convai"
 START, END = "<!-- foyer-tools -->", "<!-- /foyer-tools -->"
+
+
 def rules(venue):
     rooms = "; ".join(f"{room.name} (up to {room.capacity} guests)" for room in venue.rooms)
     notice = f" It needs {venue.notice_days} days' notice." if venue.notice_days else ""
@@ -39,6 +41,8 @@ These rules replace any earlier instructions about checking availability.
 - A message starting "[Foyer system message" comes from the booking page, not the guest. Share the result it contains.
 - Never invent a price or claim that a booking has been made.
 {END}"""
+
+
 TOOL = {
     "type": "client",
     "name": "check_event",
@@ -65,7 +69,7 @@ def tool_problems(tool):
     params = config.get("parameters") or {}
     found = []
     if not config.get("expects_response"):
-        found.append("the tool does not wait for a response, so Margot never hears the result")
+        found.append("the tool does not wait for a response, so the concierge never hears the result")
     if set(params.get("properties") or {}) != set(TOOL["parameters"]["properties"]):
         found.append("the tool's parameters do not match what Foyer expects")
     elif set(params.get("required") or []) != set(TOOL["parameters"]["required"]):
@@ -87,6 +91,8 @@ def inspect(call, agent_id, venue):
     events = (config.get("conversation") or {}).get("client_events")
     if events is not None and "client_tool_call" not in events:
         problems.append("the agent does not send tool calls to the browser")
+    if prompt.get("timezone") != venue.timezone:
+        problems.append(f"the agent does not know today's date at the venue (its timezone should be {venue.timezone})")
     if rules(venue) not in (prompt.get("prompt") or ""):
         problems.append(f"the prompt is out of step with venues/{venue.slug}.json")
     return agent, tool, problems
@@ -105,7 +111,7 @@ def create(call, venue, base, tool=None):
     tts = {key: value for key, value in (config.get("tts") or {}).items() if key in ("voice_id", "model_id") and value}
     if venue.concierge.voice_id:
         tts["voice_id"] = venue.concierge.voice_id
-    prompt = {"prompt": rules(venue)} | ({"llm": old["llm"]} if old.get("llm") else {})
+    prompt = {"prompt": rules(venue), "timezone": venue.timezone} | ({"llm": old["llm"]} if old.get("llm") else {})
     body = {"agent": {"first_message": venue.concierge.greeting, "prompt": prompt}}
     if tool and not tool_problems(tool):
         prompt["tool_ids"] = [tool["id"]]
@@ -129,7 +135,8 @@ def apply(call, agent_id, agent, tool, venue):
         ids.append(call("POST", "/tools", {"tool_config": TOOL})["id"])
     elif tool_problems(tool):
         call("PATCH", f"/tools/{tool['id']}", {"tool_config": TOOL})
-    changes = {"agent": {"prompt": {"prompt": new_prompt(prompt.get("prompt") or "", venue), "tool_ids": ids}}}
+    changes = {"agent": {"prompt": {"prompt": new_prompt(prompt.get("prompt") or "", venue), "tool_ids": ids,
+                                   "timezone": venue.timezone}}}
     events = (config.get("conversation") or {}).get("client_events")
     if events is not None and "client_tool_call" not in events:
         changes["conversation"] = {"client_events": [*events, "client_tool_call"]}

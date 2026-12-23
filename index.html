@@ -51,6 +51,7 @@ small{font-size:13px}
 details{margin-top:18px;text-align:left;font-size:14px}
 summary{cursor:pointer;text-align:center}
 #log{max-height:170px;overflow:auto}
+a{color:inherit;text-underline-offset:4px}
 label{display:block;margin:12px 0;font-size:14px}
 input,textarea{display:block;width:100%;background:white;border:1px solid #18284040;padding:11px;border-radius:4px;margin:5px 0 15px;font-size:16px;min-width:0}
 textarea{min-height:225px}
@@ -87,6 +88,7 @@ header button:hover,#manual:hover{background:#1119}
 <p>Tell <span data-venue="concierge"></span>, our AI concierge, what you’re planning, the date, guest count and total budget in <span data-venue="money"></span>.</p>
 <p>Foyer checks <span data-venue="rooms"></span> rooms against a sample calendar. <span data-venue="pricing"></span></p>
 <p>End the call to edit the details and send a draft to the staff demo. No booking or email is made.</p>
+<p><a href="/evals">See how the concierge performs in testing</a></p>
 <small>Use fictional details. ElevenLabs processes live audio and usage may be billed.</small>
 <p><button class="dark" id="return">Back to Foyer</button></p></section>
 <section class="panel" id="call" hidden>
@@ -242,6 +244,7 @@ const PEOPLE='people|guests?|attendees|persons?|adults|friends|of us'
 // "seven hundred and fifty" → "750", "twenty fourth" → "24th"
 function digits(text){
  const words=text.toLowerCase().replace(/[’‘]/g,"'").replace(/(\d),(?=\d{3}\b)/g,'$1').replace(/\b(\d+(?:\.\d+)?)k\b/g,(_,n)=>n*1000)
+  .replace(/\bthousand,\s+(?=[a-z]+ hundred\b)/g,'thousand ')
   .replace(/\btwenty[ -]twenty(?:[ -](one|two|three|four|five|six|seven|eight|nine))?\b/g,(_,n)=>2020+(n?UNITS.indexOf(n):0))
   .replace(/\b(twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)-/g,'$1 ').match(/[a-z']+|[^a-z']+/g)||[]
  let out='',total=0,part=0,last=null,held=''

@@ -2,6 +2,7 @@
   "name": "Linden House",
   "tagline": "Private events at Linden House, London",
   "city": "London",
+  "timezone": "Europe/London",
   "locale": "en-GB",
   "currency": "GBP",
   "concierge": {

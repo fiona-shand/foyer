@@ -2,9 +2,10 @@
 import json
 import os
 import re
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import List, Literal, Optional
+from zoneinfo import ZoneInfo
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
@@ -59,6 +60,7 @@ class Venue(Strict):
     name: str = Field(min_length=1, max_length=60)
     tagline: str = Field(max_length=120)
     city: str
+    timezone: str
     locale: Literal["en-GB", "en-US", "en-IE", "en-AU"]
     currency: Literal["GBP", "USD", "EUR"]
     concierge: Concierge
@@ -71,6 +73,15 @@ class Venue(Strict):
     sample: Sample
     theme: Theme
 
+    @field_validator("timezone")
+    @classmethod
+    def real_timezone(cls, value):
+        try:
+            ZoneInfo(value)
+        except Exception:
+            raise ValueError(f"{value} is not a timezone. Use a name such as Europe/London") from None
+        return value
+
     @field_validator("closed_dates")
     @classmethod
     def month_and_day(cls, values):
@@ -79,6 +90,10 @@ class Venue(Strict):
                 raise ValueError(f"write {value} as MM-DD")
             date.fromisoformat(f"2024-{value}")
         return values
+
+    def today(self):
+        """Today's date at the venue, wherever the server is."""
+        return datetime.now(ZoneInfo(self.timezone)).date()
 
     @property
     def largest(self):
@@ -97,7 +112,7 @@ class Venue(Strict):
 
     def closed_reason(self, day):
         """Why the whole venue is unavailable on a date, or None if it is open."""
-        if day < date.today() + timedelta(days=self.notice_days):
+        if day < self.today() + timedelta(days=self.notice_days):
             return f"We need at least {self.notice_days} days' notice."
         if WEEKDAYS[day.weekday()] in self.closed_days:
             return f"We are closed on {day:%A}s."

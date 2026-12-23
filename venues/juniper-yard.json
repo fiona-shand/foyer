@@ -2,6 +2,7 @@
   "name": "Juniper Yard",
   "tagline": "Rooftop parties at Juniper Yard, Brooklyn",
   "city": "Brooklyn, New York",
+  "timezone": "America/New_York",
   "locale": "en-US",
   "currency": "USD",
   "concierge": {
