@@ -50,6 +50,7 @@ Or run them locally:
 bash start.sh evals              # original and current prompts, 50 calls
 bash start.sh evals --new        # current prompt only
 bash start.sh evals --repeat 3   # every case three times
+bash start.sh evals --recover    # collect finished calls from an interrupted run, no ElevenLabs credits
 bash start.sh evals --rescore    # score saved calls again, no ElevenLabs usage
 ```
 

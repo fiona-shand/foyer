@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       size:
-        description: trial makes 1 call and shows the cost. current makes 26 with the current prompt. full makes 51, adding the original prompt.
+        description: trial makes 1 call and shows the cost. current makes 26 with the current prompt. full makes 51, adding the original prompt. recover collects calls from an interrupted run at no cost.
         type: choice
-        options: [trial, current, full]
+        options: [trial, current, full, recover]
         default: trial
 permissions:
   contents: write
@@ -26,6 +26,7 @@ jobs:
           python-version: '3.12'
       - run: pip install -r requirements.txt
       - name: Bring both agents up to date
+        if: inputs.size != 'recover'
         run: |
           python setup_agent.py linden-house --yes
           python setup_agent.py juniper-yard --yes
@@ -38,12 +39,16 @@ jobs:
       - name: Current prompt only
         if: inputs.size == 'current'
         run: python -m evals.run --new --yes
+      - name: Recover finished calls
+        if: inputs.size == 'recover'
+        run: python -m evals.run --recover
       - name: Save the results
-        if: inputs.size != 'trial'
+        if: always() && inputs.size != 'trial'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add evals/results.json EVALUATIONS.md
+          git add -A evals EVALUATIONS.md
+          git diff --cached --quiet && exit 0
           git commit -m "Update evaluation results"
           git pull --rebase
           git push

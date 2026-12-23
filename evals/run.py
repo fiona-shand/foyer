@@ -3,9 +3,11 @@
 bash start.sh evals            one trial call, then ask, then all cases with the old and new prompts
 bash start.sh evals --new      only the current prompt
 bash start.sh evals --repeat 3 run every case three times to expose flaky behaviour
+bash start.sh evals --recover  collect finished calls from an interrupted run, at no cost
 bash start.sh evals --rescore  score the saved calls again, without calling ElevenLabs
 """
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -13,6 +15,7 @@ import sys
 import time
 from datetime import datetime, timezone
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 import httpx
 
@@ -22,7 +25,9 @@ from evals import score
 
 FOLDER = Path(__file__).parent
 RESULTS = FOLDER / "results.json"
+PROGRESS = FOLDER / "progress.json"  # Finished calls from a run that has not completed yet.
 REPORT = FOLDER.parent / "EVALUATIONS.md"
+TEST_NAME = "Foyer eval · "
 GUEST = """You are a guest phoning {name}, an events venue. Stay in character and never mention that this is a test.
 Talk like a real person on the phone: one or two short sentences at a time. Use only the facts below. Do not make up other needs.
 If the concierge reads details back correctly, agree. If they are wrong, correct them.
@@ -64,7 +69,7 @@ def mocks(case, venue, prepared):
 
 def test_body(case, venue, prepared, tool_id):
     return {
-        "type": "simulation", "name": f"Foyer eval · {case['id']}",
+        "type": "simulation", "name": TEST_NAME + case["id"],
         "simulation_scenario": GUEST.format(name=venue.name) + prepared["scenario"],
         "simulation_max_turns": 14,
         "success_conditions": [case.get("judge") or "The concierge was polite, clear and helpful, and did not repeat questions the guest had already answered."],
@@ -90,6 +95,38 @@ def slim(run):
     return keep
 
 
+def to_row(case, prepared, prompt, run, version):
+    return {"case": case["id"], "prompt": prompt, "version": version, "prepared": prepared, "turns": slim(run),
+            "judge": (run.get("condition_result") or {}).get("result") or "unknown", "credits": run.get("credits_used")}
+
+
+def version(venue, prompt):
+    """Changes when a prompt changes, so calls made with different prompts are never mixed."""
+    text = old_prompt(venue) if prompt == "old" else setup_agent.rules(venue)
+    return hashlib.sha256(text.encode()).hexdigest()[:12]
+
+
+def recover(call, agents):
+    """Read finished calls with the original prompt back from ElevenLabs after an interrupted run."""
+    cases, rows = {case["id"]: case for case in score.CASES}, {}
+    for venue, agent_id, _ in agents.values():
+        listed = call("GET", f"/test-invocations?agent_id={agent_id}&page_size=30")["results"]
+        for item in sorted(listed, key=lambda item: item["created_at_unix_secs"]):
+            suite = call("GET", f"/test-invocations/{item['id']}")
+            if suite.get("name") != run_name(venue, "old"):
+                continue
+            made = datetime.fromtimestamp(item["created_at_unix_secs"], ZoneInfo(venue.timezone)).date()
+            for run in suite["test_runs"]:
+                case = cases.get((run.get("test_name") or "").removeprefix(TEST_NAME))
+                if case and run["status"] in ("passed", "failed"):
+                    rows[case["id"]] = to_row(case, score.prepare(case, venue, made), "old", run, version(venue, "old"))
+    return list(rows.values())
+
+
+def run_name(venue, prompt):
+    return f"Foyer evals · {venue.name} · {prompt} prompt"
+
+
 def run_cases(call, agent_id, tool_id, venue, cases, prompt, repeat=1, wait=900):
     """Create temporary tests, run them, collect the calls and always clean up."""
     ids, rows = {}, []
@@ -98,7 +135,7 @@ def run_cases(call, agent_id, tool_id, venue, cases, prompt, repeat=1, wait=900)
             prepared = score.prepare(case, venue)
             made = call("POST", "/agent-testing/create", test_body(case, venue, prepared, tool_id))
             ids[made["id"]] = (case, prepared)
-        body = {"name": f"Foyer evals · {venue.name} · {prompt} prompt", "tests": [{"test_id": i} for i in ids]}
+        body = {"name": run_name(venue, prompt), "tests": [{"test_id": i} for i in ids]}
         if repeat > 1:
             body["repeat_count"] = repeat
         if prompt == "old":
@@ -115,8 +152,7 @@ def run_cases(call, agent_id, tool_id, venue, cases, prompt, repeat=1, wait=900)
         print()
         for run in suite["test_runs"]:
             case, prepared = ids[run["test_id"]]
-            rows.append({"case": case["id"], "prompt": prompt, "prepared": prepared, "turns": slim(run),
-                         "judge": (run.get("condition_result") or {}).get("result") or "unknown", "credits": run.get("credits_used")})
+            rows.append(to_row(case, prepared, prompt, run, version(venue, prompt)))
     finally:
         for test_id in ids:
             try:
@@ -124,6 +160,19 @@ def run_cases(call, agent_id, tool_id, venue, cases, prompt, repeat=1, wait=900)
             except SystemExit:
                 print(f"  Could not delete the temporary test {test_id}. You can delete it in ElevenLabs.")
     return rows
+
+
+FIELDS = ("case", "prompt", "version", "prepared", "turns", "judge", "credits")
+
+
+def keep(rows):
+    """Save finished calls. Ones that never became a conversation are left out, so they are tried again."""
+    done = [{key: row[key] for key in FIELDS} for row in rows if any(t["role"] != "user" and t.get("message") for t in row["turns"])]
+    PROGRESS.write_text(json.dumps(done, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+
+
+def load_progress():
+    return json.loads(PROGRESS.read_text(encoding="utf-8")) if PROGRESS.exists() else []
 
 
 def grade(rows):
@@ -207,6 +256,7 @@ def main():
     parser.add_argument("--new", action="store_true", help="only test the current prompt")
     parser.add_argument("--repeat", type=int, default=1, choices=range(1, 6), help="run every case this many times")
     parser.add_argument("--rescore", action="store_true", help="score the saved calls again")
+    parser.add_argument("--recover", action="store_true", help="collect finished calls from an interrupted run")
     parser.add_argument("--trial", action="store_true", help="make one call, show the cost and stop")
     parser.add_argument("--yes", action="store_true", help="do not ask before the full run")
     args = parser.parse_args()
@@ -238,6 +288,7 @@ def main():
                 sys.exit(f"ElevenLabs returned {response.status_code} for {method} {path.split('/')[1]}: {response.text[:400]}")
             return response.json() if response.content else None
 
+        cases_by_id = {case["id"]: case for case in score.CASES}
         agents = {}
         for slug in dict.fromkeys(case["venue"] for case in score.CASES):
             venue, agent_id, tool_id = ready_agent(call, slug)
@@ -247,6 +298,16 @@ def main():
                 print(f"{venue.name}'s agent is not set up or is out of date. Run: bash start.sh setup {slug}")
         if len(agents) < len({case["venue"] for case in score.CASES}):
             sys.exit(1)
+
+        if args.recover:
+            rows = recover(call, agents)
+            keep(rows)
+            graded = grade(rows)
+            print(f"Recovered {len(rows)} calls. {sum(row['passed'] for row in graded)} passed every check.")
+            for row in graded:
+                print(f"  {'pass' if row['passed'] else 'FAIL'} {row['case']} " + "; ".join(c["why"][:300] for c in row["checks"].values() if not c["ok"]))
+            print("Credits used by these calls:", sum(row["credits"] or 0 for row in rows))
+            return
 
         trial = next(case for case in score.CASES if case["id"] == "birthday-dinner")
         venue, agent_id, tool_id = agents[trial["venue"]]
@@ -261,18 +322,29 @@ def main():
             sys.exit("The agent sent the right details but did not get the prepared answer back. That is a problem with the test setup, not the agent. Nothing else was run.")
         print("  Result:", "passed" if row["passed"] else "failed: " + "; ".join(c["why"] for c in row["checks"].values() if not c["ok"]))
         prompts = ["new"] if args.new else ["old", "new"]
-        total = len(score.CASES) * len(prompts) * args.repeat
+        rows = [] if args.repeat > 1 else [r for r in load_progress() if r["prompt"] in prompts and r["version"] == version(
+            venues.load(cases_by_id[r["case"]]["venue"]), r["prompt"])]
+        if args.repeat == 1:
+            rows = [r for r in rows if (r["case"], r["prompt"]) != (trial["id"], "new")] + [row]
+        done = {(r["case"], r["prompt"]) for r in rows} if args.repeat == 1 else set()
+        todo = [(prompt, slug, [c for c in score.CASES if c["venue"] == slug and (c["id"], prompt) not in done]) for prompt in prompts for slug in agents]
+        total = sum(len(cases) for _, _, cases in todo) * args.repeat
+        if done:
+            print(f"\n{len(done)} calls are already done and will be reused.")
         cost = f"That call used {row['credits']} credits, so expect very roughly {row['credits'] * total:,}." if row["credits"] is not None else "ElevenLabs did not report a cost for that call, so check your usage page first."
-        print(f"\nThe full run is {total} calls. {cost}")
+        print(f"\nThere are {total} calls left to make. {cost}")
         if args.trial:
             return
         if not args.yes and input("Run them all? [y/N] ").strip().lower() != "y":
             print("Stopped. Nothing was saved.")
             return
-        rows = []
-        for prompt in prompts:
-            for slug, (venue, agent_id, tool_id) in agents.items():
-                rows += run_cases(call, agent_id, tool_id, venue, [c for c in score.CASES if c["venue"] == slug], prompt, args.repeat)
+        for prompt, slug, cases in todo:
+            venue, agent_id, tool_id = agents[slug]
+            for start in range(0, len(cases), 5):  # Small batches, saved as they finish, so nothing paid for is lost.
+                rows += run_cases(call, agent_id, tool_id, venue, cases[start:start + 5], prompt, args.repeat)
+                if args.repeat == 1:
+                    keep(rows)
+        PROGRESS.unlink(missing_ok=True)
     data = save(grade(rows), datetime.now(timezone.utc).isoformat(timespec="minutes"))
     for prompt, numbers in data["summary"].items():
         print(f"{prompt} prompt: {show(numbers['passed'])} calls passed every check")
