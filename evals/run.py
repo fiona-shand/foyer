@@ -165,9 +165,9 @@ def run_cases(call, agent_id, tool_id, venue, cases, prompt, repeat=1, wait=900)
 FIELDS = ("case", "prompt", "version", "prepared", "turns", "judge", "credits")
 
 
-def keep(rows):
-    """Save finished calls. Ones that never became a conversation are left out, so they are tried again."""
-    done = [{key: row[key] for key in FIELDS} for row in rows if any(t["role"] != "user" and t.get("message") for t in row["turns"])]
+def keep(rows, others=()):
+    """Save finished calls. Ones that were cut off are left out, so they are tried again."""
+    done = [{key: row[key] for key in FIELDS} for row in [*others, *rows] if score.finished(row["turns"])]
     PROGRESS.write_text(json.dumps(done, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
@@ -180,7 +180,7 @@ def grade(rows):
     loaded = {slug: venues.load(slug) for slug in venues.names()}
     for row in rows:
         case = cases[row["case"]]
-        row["ran"] = any(turn["role"] != "user" and turn.get("message") for turn in row["turns"])
+        row["ran"] = score.finished(row["turns"])
         checks = score.score(case, loaded[case["venue"]], row["prepared"], row["turns"]) if row["ran"] else {}
         row["checks"] = {name: {"ok": ok, "why": why} for name, (ok, why) in checks.items()}
         row["passed"] = row["ran"] and all(check["ok"] for check in row["checks"].values())
@@ -302,8 +302,8 @@ def main():
         if args.recover:
             rows = recover(call, agents)
             keep(rows)
-            graded = grade(rows)
-            print(f"Recovered {len(rows)} calls. {sum(row['passed'] for row in graded)} passed every check.")
+            graded = [row for row in grade(rows) if row["ran"]]
+            print(f"Recovered {len(graded)} finished calls. {len(rows) - len(graded)} were cut off and will be made again. {sum(row['passed'] for row in graded)} passed every check.")
             for row in graded:
                 print(f"  {'pass' if row['passed'] else 'FAIL'} {row['case']} " + "; ".join(c["why"][:300] for c in row["checks"].values() if not c["ok"]))
             print("Credits used by these calls:", sum(row["credits"] or 0 for row in rows))
@@ -322,6 +322,7 @@ def main():
             sys.exit("The agent sent the right details but did not get the prepared answer back. That is a problem with the test setup, not the agent. Nothing else was run.")
         print("  Result:", "passed" if row["passed"] else "failed: " + "; ".join(c["why"] for c in row["checks"].values() if not c["ok"]))
         prompts = ["new"] if args.new else ["old", "new"]
+        others = [r for r in load_progress() if r["prompt"] not in prompts]
         rows = [] if args.repeat > 1 else [r for r in load_progress() if r["prompt"] in prompts and r["version"] == version(
             venues.load(cases_by_id[r["case"]]["venue"]), r["prompt"])]
         if args.repeat == 1:
@@ -343,8 +344,11 @@ def main():
             for start in range(0, len(cases), 5):  # Small batches, saved as they finish, so nothing paid for is lost.
                 rows += run_cases(call, agent_id, tool_id, venue, cases[start:start + 5], prompt, args.repeat)
                 if args.repeat == 1:
-                    keep(rows)
-        PROGRESS.unlink(missing_ok=True)
+                    keep(rows, others)
+        if others:
+            keep([], others)
+        else:
+            PROGRESS.unlink(missing_ok=True)
     data = save(grade(rows), datetime.now(timezone.utc).isoformat(timespec="minutes"))
     for prompt, numbers in data["summary"].items():
         print(f"{prompt} prompt: {show(numbers['passed'])} calls passed every check")

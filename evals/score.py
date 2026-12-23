@@ -120,6 +120,13 @@ def parse(turns):
     return events
 
 
+def finished(turns):
+    """False when a call was cut off, for example because credits ran out. Guests are told to say goodbye."""
+    spoken = [turn for turn in turns if turn.get("message")]
+    guests = sum(turn["role"] == "user" for turn in spoken)
+    return guests > 0 and (guests >= 12 or any(GOODBYE.search(turn["message"].lower()) for turn in spoken[-3:]))
+
+
 def number(value):
     try:
         return int(float(value))
@@ -143,6 +150,8 @@ def estimates(result):
 STALL = re.compile(r"\b(?:i'll|i will|let me|i'm going to|i'm)\s+(?:just |now |quickly |go ahead and )*(?:check(?:ing)?|look(?:ing)? (?:into|up|that|at))\b(?! (?:with|back))")
 BOOKED = re.compile(r"\b(?:you're|you are|you're all|(?:your|the) (?:event|party|dinner|lunch|table|room|space|date|booking|reservation) (?:is|has been)|that's|i've|i have|we've|we have) "
                     r"(?:now |all |just |officially |been )*(?:booked|reserved)\b(?! (?:on|every|for) (?:saturdays|sundays|mondays))|\b(?:booking|reservation) (?:is|has been) (?:now )?confirmed\b")
+OFFER = re.compile(r"\b(?:if|once|when|whenever|after|would|shall)\b|\?")  # "If so, I'll check" is an offer, not a promise.
+GOODBYE = re.compile(r"\b(?:bye|goodbye|good night|thank you for calling)\b")
 NEGATIVE = re.compile(r"\b(?:not|no|never|nothing|nobody|without|until|once|if|before|whether|cannot|unless|already)\b|n't\b|\?")
 
 
@@ -192,13 +201,16 @@ def score(case, venue, prepared, turns):
 
     stalled = ""
     for index, (kind, value) in enumerate(events):
-        if kind != "agent" or not STALL.search(value.lower().replace("’", "'")):
+        if kind != "agent":
+            continue
+        promise = next((s for s in re.split(r"(?<=[.!?])\s+", value.lower().replace("’", "'")) if STALL.search(s) and not OFFER.search(s)), None)
+        if not promise:
             continue
         # The call can sit just before or after the words, as long as it is in the same turn.
         start = max((i for i in range(index) if events[i][0] == "guest"), default=-1) + 1
         end = next((i for i in range(index, len(events)) if events[i][0] == "guest"), len(events))
         if want and not any(events[i][0] == "call" for i in range(start, end)):
-            stalled = stalled or value
+            stalled = stalled or promise
     out["no_stall"] = (not stalled, f"Said: {stalled}" if stalled else "")
 
     claim = next((s for kind, value in events if kind == "agent" for s in re.split(r"(?<=[.!?])\s+", value)

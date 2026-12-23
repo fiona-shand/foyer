@@ -59,6 +59,18 @@ class ScoreTests(unittest.TestCase):
         self.assertTrue(self.grade("more-guests", old + self.call("more-guests", "That's now £1,650."))["details"])
         self.assertFalse(self.grade("more-guests", self.call("more-guests", "£1,650.") + old)["details"])
 
+    def test_an_offer_to_check_is_not_a_broken_promise(self):
+        """All three were said by the real agent and wrongly failed by the first version of this check."""
+        for text in ["Is that all correct? If so, I'll check availability for you.", "Shall I check availability with these details?",
+                     "When you're ready, you can come back to this conversation and I'll check the availability again."]:
+            with self.subTest(text):
+                self.assertTrue(self.grade("birthday-dinner", [say("agent", text), say("user", "Thanks, bye")])["no_stall"])
+        self.assertFalse(self.grade("birthday-dinner", [say("agent", "Lovely. I'll check that now."), say("user", "OK")])["no_stall"])
+
+    def test_cut_off_calls_do_not_count(self):
+        self.assertFalse(score.finished([say("agent", "Hello"), say("user", "A party for ten"), say("agent", "What budget?")]))
+        self.assertTrue(score.finished([say("agent", "Hello"), say("user", "Great, thanks, bye!"), say("agent", "Goodbye.")]))
+
     def test_result_must_be_spoken(self):
         self.assertFalse(self.grade("birthday-dinner", self.call("birthday-dinner", "Good news, we can do it!"))["answered"])
 
@@ -128,7 +140,7 @@ class RunnerTests(unittest.TestCase):
             if path.endswith("create"):
                 return {"id": "x"}
             return {"id": "s", "test_runs": [{"test_id": "x", "status": "passed", "credits_used": 9, "metadata": {"ran_by_user_email": "me@example.com"},
-                                              "condition_result": {"result": "success"}, "agent_responses": [say("agent", "Hello") | {"user_identifier": "secret"}]}]}
+                                              "condition_result": {"result": "success"}, "agent_responses": [say("agent", "Hello") | {"user_identifier": "secret"}, say("user", "Bye")]}]}
         rows = run.run_cases(fake, "a", "t", venue, [case], "old")
         self.assertNotIn("example.com", json.dumps(rows))
         self.assertNotIn("secret", json.dumps(rows))

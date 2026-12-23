@@ -3,8 +3,18 @@
 ## Results
 
 <!-- results -->
-No results yet. Run `bash start.sh evals` to produce them.
+No complete run yet. See the findings so far below.
 <!-- /results -->
+
+## Findings so far
+
+The first run stopped on 23 December 2026 when the ElevenLabs credits ran out. It made 16 calls to Linden House with the original prompt. Six were cut off partway and do not count. **All 10 that finished passed every check**, including the Christmas Eve call. The current prompt has not been through the full set yet.
+
+- **The original failure was the tool setup, not the wording.** With the availability tool repaired, the original prompt handled the same request correctly. Rewriting the prompt was not what fixed it.
+- **Two trial calls caught a mistake in the new prompt.** In the first, the concierge checked availability without asking for a budget. The rule was changed, and the second trial passed.
+- **The scorer was wrong too.** It first failed five of these calls for saying "Is that correct? If so, I'll check availability", which is an offer, not a broken promise. Reading the transcripts showed the mistake. The check was corrected and those sentences are now tests.
+
+The finished calls are in `evals/progress.json`.
 
 ## Why these exist
 
