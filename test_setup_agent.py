@@ -1,5 +1,6 @@
 import copy
 import unittest
+from unittest.mock import patch
 
 import setup_agent
 import venue
@@ -57,6 +58,12 @@ class SetupTests(unittest.TestCase):
     def test_rules_are_not_duplicated(self):
         once = setup_agent.new_prompt("Base", LINDEN)
         self.assertEqual(setup_agent.new_prompt(once, LINDEN), once)
+
+    def test_agent_is_found_by_name(self):
+        def fake(method, path):
+            return {"agents": [{"name": "Something else", "agent_id": "x"}, {"name": "Foyer · Juniper Yard", "agent_id": "y"}]}
+        with patch.object(venue, "agent_id", return_value=None):
+            self.assertEqual(setup_agent.find(fake, JUNIPER), "y")
 
     def test_new_venue_gets_its_own_agent(self):
         fake = FakeElevenLabs()

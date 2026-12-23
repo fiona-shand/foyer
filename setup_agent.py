@@ -119,7 +119,20 @@ def create(call, venue, base, tool=None):
         body["agent"]["language"] = config["agent"]["language"]
     if tts:
         body["tts"] = tts
-    return call("POST", "/agents/create", {"name": f"Foyer · {venue.name}", "conversation_config": body})["agent_id"]
+    return call("POST", "/agents/create", {"name": agent_name(venue), "conversation_config": body})["agent_id"]
+
+
+def find(call, venue):
+    """The venue's agent: from local settings, or by its name in ElevenLabs."""
+    known = venues.agent_id(venue.slug)
+    if known or venue.slug == venues.DEFAULT:
+        return known
+    listed = call("GET", "/agents?search=Foyer&page_size=100").get("agents", [])
+    return next((agent["agent_id"] for agent in listed if agent["name"] == agent_name(venue)), None)
+
+
+def agent_name(venue):
+    return f"Foyer · {venue.name}"
 
 
 def remember(slug, agent_id):
@@ -144,6 +157,8 @@ def apply(call, agent_id, agent, tool, venue):
 
 
 def confirm(question):
+    if "--yes" in sys.argv:
+        return True
     return input(question + " [y/N] ").strip().lower() == "y"
 
 
@@ -162,7 +177,7 @@ def main():
                 sys.exit(f"ElevenLabs returned {response.status_code} for {method} {path.split('/')[1]}: {response.text[:400]}")
             return response.json()
 
-        agent_id, created = venues.agent_id(venue.slug), False
+        agent_id, created = find(call, venue), False
         if not agent_id:
             print(f"{venue.name} has no agent yet.")
             if "--check" in sys.argv:
@@ -172,8 +187,9 @@ def main():
                 return
             base, shared, _ = inspect(call, base_id, venue)
             agent_id, created = create(call, venue, base, shared), True
-            remember(venue.slug, agent_id)
 
+        if venue.slug != venues.DEFAULT:
+            remember(venue.slug, agent_id)
         agent, tool, problems = inspect(call, agent_id, venue)
         print(f"Agent: {agent.get('name') or agent_id}")
         if not problems:

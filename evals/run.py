@@ -194,7 +194,8 @@ def report(data):
 
 
 def ready_agent(call, slug):
-    venue, agent_id = venues.load(slug), venues.agent_id(slug)
+    venue = venues.load(slug)
+    agent_id = setup_agent.find(call, venue)
     if not agent_id:
         return venue, None, None
     _, tool, problems = setup_agent.inspect(call, agent_id, venue)
@@ -206,6 +207,8 @@ def main():
     parser.add_argument("--new", action="store_true", help="only test the current prompt")
     parser.add_argument("--repeat", type=int, default=1, choices=range(1, 6), help="run every case this many times")
     parser.add_argument("--rescore", action="store_true", help="score the saved calls again")
+    parser.add_argument("--trial", action="store_true", help="make one call, show the cost and stop")
+    parser.add_argument("--yes", action="store_true", help="do not ask before the full run")
     args = parser.parse_args()
     if args.rescore:
         if not RESULTS.exists():
@@ -261,7 +264,9 @@ def main():
         total = len(score.CASES) * len(prompts) * args.repeat
         cost = f"That call used {row['credits']} credits, so expect very roughly {row['credits'] * total:,}." if row["credits"] is not None else "ElevenLabs did not report a cost for that call, so check your usage page first."
         print(f"\nThe full run is {total} calls. {cost}")
-        if input("Run them all? [y/N] ").strip().lower() != "y":
+        if args.trial:
+            return
+        if not args.yes and input("Run them all? [y/N] ").strip().lower() != "y":
             print("Stopped. Nothing was saved.")
             return
         rows = []

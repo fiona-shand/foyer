@@ -1,0 +1,46 @@
+name: Run evals
+# Started by hand only, because every call uses ElevenLabs credits.
+on:
+  workflow_dispatch:
+    inputs:
+      size:
+        description: trial makes one call and shows the cost. full makes 50 and saves the results.
+        type: choice
+        options: [trial, full]
+        default: trial
+permissions:
+  contents: write
+concurrency: evals
+jobs:
+  evals:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+      ELEVENLABS_AGENT_ID: ${{ secrets.ELEVENLABS_AGENT_ID }}
+      PYTHONUNBUFFERED: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - name: Bring both agents up to date
+        run: |
+          python setup_agent.py linden-house --yes
+          python setup_agent.py juniper-yard --yes
+      - name: Trial call
+        if: inputs.size == 'trial'
+        run: python -m evals.run --trial
+      - name: All calls
+        if: inputs.size == 'full'
+        run: python -m evals.run --yes
+      - name: Save the results
+        if: inputs.size == 'full'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add evals/results.json EVALUATIONS.md
+          git commit -m "Update evaluation results"
+          git pull --rebase
+          git push

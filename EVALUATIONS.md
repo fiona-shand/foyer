@@ -42,6 +42,10 @@ Five of the 25 cases are held out: they should not be used to tune the prompt. I
 
 ## Run them
 
+On GitHub, open **Actions → Run evals → Run workflow**. Choose `trial` for one call and its cost, or `full` for all 50. A full run saves its results to this repository. It needs two repository secrets, `ELEVENLABS_API_KEY` and `ELEVENLABS_AGENT_ID`.
+
+Or run them locally:
+
 ```sh
 bash start.sh evals              # original and current prompts, 50 calls
 bash start.sh evals --new        # current prompt only
